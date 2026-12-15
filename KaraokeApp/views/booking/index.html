@@ -88,7 +88,10 @@ Danh sách đặt phòng - KaraokeApp
                                     {{ 'Đã thanh toán' if b.invoice.status == 'paid' else 'Chưa thanh toán' }}
                                 </small>
                             {% else %}
-                                <span class="text-muted small">Chưa lập</span>
+                                <a href="{{ url_for('payment_preview', booking_id=b.id) }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Lập hóa đơn
+                                </a>
                             {% endif %}
                         </td>
                     </tr>

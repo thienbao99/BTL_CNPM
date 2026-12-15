@@ -1,0 +1,177 @@
+{% extends "layout/base.html" %}
+
+{% block title %}Xem trước hóa đơn{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-md-10">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header text-white text-center py-4"
+                     style="background-color: #24152f;">
+                    <h2 class="fw-bold mb-2">HÓA ĐƠN THANH TOÁN</h2>
+                    <p class="mb-0 text-white-50">
+                        Thông tin chi tiết chi phí sử dụng dịch vụ
+                    </p>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3">
+                        1. Thông tin đặt phòng
+                    </h5>
+
+                    <div class="row mb-3">
+                        <div class="col-5 text-secondary">Mã đặt phòng</div>
+                        <div class="col-7 fw-semibold">#{{ booking.id }}</div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-5 text-secondary">Phòng</div>
+                        <div class="col-7 fw-semibold">{{ booking.room.room_name }}</div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-5 text-secondary">Khách hàng</div>
+                        <div class="col-7 fw-semibold">{{ booking.customer_name }}</div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-5 text-secondary">Thời gian bắt đầu</div>
+                        <div class="col-7 fw-semibold">{{ booking.start_time.strftime('%H:%M %d/%m/%Y') }}</div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-5 text-secondary">Thời gian kết thúc</div>
+                        <div class="col-7 fw-semibold">{{ booking.end_time.strftime('%H:%M %d/%m/%Y') }}</div>
+                    </div>
+
+                    <hr>
+
+                    <h5 class="fw-bold mb-3">
+                        2. Chi tiết chi phí
+                    </h5>
+
+                    <div class="table-responsive">
+                        <table class="table table-borderless align-middle">
+                            <tbody>
+
+                                <tr>
+                                    <td class="text-secondary">Thời lượng sử dụng</td>
+                                    <td class="text-end fw-semibold">
+                                        {{ "%.2f"|format(calculation.duration_hours) }} giờ
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="text-secondary">Giá phòng / giờ</td>
+                                    <td class="text-end fw-semibold">
+                                        {{ "{:,.0f}".format(calculation.hourly_price) }} đ
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="text-secondary">Tiền phòng</td>
+                                    <td class="text-end fw-semibold">
+                                        {{ "{:,.0f}".format(calculation.room_amount) }} đ
+                                    </td>
+                                </tr>
+
+                                {% for item in calculation.services %}
+                                <tr>
+                                    <td class="text-secondary ps-4">
+                                        {{ item.name }} x{{ item.quantity }}
+                                    </td>
+                                    <td class="text-end fw-semibold">
+                                        {{ "{:,.0f}".format(item.line_total) }} đ
+                                    </td>
+                                </tr>
+                                {% endfor %}
+
+                                <tr>
+                                    <td class="text-secondary">Tiền dịch vụ</td>
+                                    <td class="text-end fw-semibold">
+                                        {{ "{:,.0f}".format(calculation.service_amount) }} đ
+                                    </td>
+                                </tr>
+
+                                {% if calculation.discount_amount > 0 %}
+                                <tr>
+                                    <td class="text-secondary">
+                                        Giảm giá (thẻ VIP {{ "{:,.0f}".format(calculation.discount_percent) }}%)
+                                    </td>
+                                    <td class="text-end fw-semibold text-danger">
+                                        -{{ "{:,.0f}".format(calculation.discount_amount) }} đ
+                                    </td>
+                                </tr>
+                                {% endif %}
+
+                                <tr class="border-top">
+                                    <td class="fw-semibold">Tạm tính</td>
+                                    <td class="text-end fw-semibold">
+                                        {{ "{:,.0f}".format(calculation.subtotal) }} đ
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td class="text-secondary">VAT (10%)</td>
+                                    <td class="text-end fw-semibold">
+                                        {{ "{:,.0f}".format(calculation.vat_amount) }} đ
+                                    </td>
+                                </tr>
+
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <hr>
+
+                    <div class="bg-light rounded p-3 mt-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold fs-5">Tổng thanh toán</span>
+                            <span class="fw-bold fs-4 text-success">
+                                {{ "{:,.0f}".format(calculation.total_amount) }} đ
+                            </span>
+                        </div>
+                        <p class="text-secondary small mb-0 mt-2">
+                            Tổng tiền = (Tiền phòng + Tiền dịch vụ - Giảm giá) + VAT 10%
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="card-footer bg-white border-0 p-4">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+
+                        <a href="{{ url_for('payment_index') }}"
+                           class="btn btn-outline-secondary">
+                            Quay lại
+                        </a>
+
+                        {% if booking.invoice %}
+                            <span class="badge bg-success fs-6 py-2 px-3">
+                                Đã thanh toán
+                            </span>
+                        {% else %}
+                            <form method="POST"
+                                  action="{{ url_for('payment_checkout', booking_id=booking.id) }}"
+                                  onsubmit="return confirm('Xác nhận lập hóa đơn và thanh toán cho đơn đặt phòng #{{ booking.id }}?');">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle me-1"></i> Xác nhận thanh toán
+                                </button>
+                            </form>
+                        {% endif %}
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
