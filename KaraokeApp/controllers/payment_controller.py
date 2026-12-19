@@ -1,8 +1,12 @@
+from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 
 from flask import render_template, redirect, url_for, flash
 from extensions import db
 from models import Invoice, Booking
+
+VAT_RATE = Decimal("0.10")
+VAT_RATE_PERCENT = Decimal("10")
 
 
 def calculate_total_amount(booking):
@@ -42,12 +46,25 @@ def calculate_total_amount(booking):
 
     discount_percent = Decimal("0")
     if booking.customer and booking.customer.active_loyalty_card:
-        discount_percent = Decimal(str(booking.customer.active_loyalty_card.discount_percent))
+        now = datetime.now()
+        start_of_month = datetime(now.year, now.month, 1)
+        if now.month == 12:
+            start_of_next_month = datetime(now.year + 1, 1, 1)
+        else:
+            start_of_next_month = datetime(now.year, now.month + 1, 1)
+        monthly_bookings = Booking.query.filter(
+            Booking.customer_id == booking.customer.id,
+            Booking.status != "cancelled",
+            Booking.start_time >= start_of_month,
+            Booking.start_time < start_of_next_month,
+        ).count()
+        if monthly_bookings >= 10:
+            discount_percent = Decimal(str(booking.customer.active_loyalty_card.discount_percent))
     discount_amount = (before_vat * discount_percent / Decimal("100")).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP
     )
 
-    vat_amount = (before_vat * Decimal("0.10")).quantize(
+    vat_amount = (before_vat * VAT_RATE).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP
     )
 
@@ -104,6 +121,7 @@ def init_payment_routes(app):
             room_amount=calculation["room_amount"],
             service_amount=calculation["service_amount"],
             discount_amount=calculation["discount_amount"],
+            vat_rate=VAT_RATE_PERCENT,
             vat_amount=calculation["vat_amount"],
             total_amount=calculation["total_amount"],
             status="paid",
