@@ -1,52 +1,194 @@
-
 {% extends 'layout/base.html' %}
 
 {% block title %}
-Báo cáo doanh thu
+Báo cáo doanh thu - KaraokeApp
 {% endblock %}
 
 {% block content %}
 
-<div class="container mt-4">
+<div class="container my-4">
 
-    <h2 class="text-center mb-4">
-        BÁO CÁO DOANH THU THEO PHÒNG
-    </h2>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: #24152f;">
+                <i class="bi bi-bar-chart-fill me-2 text-primary"></i>BÁO CÁO DOANH THU
+            </h2>
+            <p class="text-muted mb-0">Thống kê doanh thu theo phòng, ngày và tuần</p>
+        </div>
+    </div>
 
-    <table class="table table-bordered table-striped">
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6 col-12">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <span class="fw-bold text-secondary">
+                        <i class="bi bi-door-closed me-1"></i> Doanh thu theo phòng
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-center" style="width: 60px;">STT</th>
+                                    <th>Tên phòng</th>
+                                    <th class="text-end">Doanh thu</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in room_rows %}
+                                <tr>
+                                    <td class="text-center text-muted fw-bold">{{ loop.index }}</td>
+                                    <td>{{ r.room_name }}</td>
+                                    <td class="text-end fw-semibold">{{ "{:,.0f}".format(r.revenue or 0) }} VNĐ</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center py-4 text-muted">Chưa có dữ liệu doanh thu</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-        <thead class="table-dark">
-            <tr>
-                <th>STT</th>
-                <th>Tên phòng</th>
-                <th>Doanh thu</th>
-            </tr>
-        </thead>
+        <div class="col-lg-6 col-12">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <span class="fw-bold text-secondary">
+                        <i class="bi bi-graph-up me-1"></i> Xu hướng sử dụng phòng
+                    </span>
+                </div>
+                <div class="card-body">
+                    <canvas id="roomChart" height="260"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
 
-        <tbody>
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="fw-bold text-secondary">
+                <i class="bi bi-calendar-day me-1"></i> Doanh thu theo ngày
+            </span>
+            <form method="GET" action="{{ url_for('report_index') }}" class="d-flex gap-2">
+                <input type="date" name="day" value="{{ selected_day.strftime('%Y-%m-%d') }}" class="form-control form-control-sm">
+                <button type="submit" class="btn btn-sm btn-primary fw-semibold">
+                    <i class="bi bi-search me-1"></i> Xem
+                </button>
+            </form>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 60px;">STT</th>
+                            <th>Phòng hát</th>
+                            <th>Thời gian thanh toán</th>
+                            <th class="text-end">Doanh thu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in day_rows %}
+                        <tr>
+                            <td class="text-center text-muted fw-bold">{{ loop.index }}</td>
+                            <td>{{ r.room_name }}</td>
+                            <td>{{ r.created_at.strftime('%H:%M %d/%m/%Y') }}</td>
+                            <td class="text-end fw-semibold">{{ "{:,.0f}".format(r.total_amount or 0) }} VNĐ</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">Không có hóa đơn trong ngày này</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="3" class="fw-bold text-end">Tổng cộng</td>
+                            <td class="text-end fw-bold text-danger">{{ "{:,.0f}".format(day_total) }} VNĐ</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
 
-            {% for r in rows %}
-
-            <tr>
-                <td>{{ loop.index }}</td>
-                <td>{{ r.room_name }}</td>
-                <td>{{ "{:,.0f}".format(r.revenue or 0) }} VNĐ</td>
-            </tr>
-
-            {% else %}
-
-            <tr>
-                <td colspan="3" class="text-center">
-                    Chưa có dữ liệu doanh thu
-                </td>
-            </tr>
-
-            {% endfor %}
-
-        </tbody>
-
-    </table>
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <span class="fw-bold text-secondary">
+                <i class="bi bi-calendar-week me-1"></i> Doanh thu theo tuần ({{ selected_day.strftime('%d/%m/%Y') }})
+            </span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 60px;">STT</th>
+                            <th>Ngày</th>
+                            <th class="text-end">Doanh thu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in week_rows %}
+                        <tr>
+                            <td class="text-center text-muted fw-bold">{{ loop.index }}</td>
+                            <td>{{ r.day }}</td>
+                            <td class="text-end fw-semibold">{{ "{:,.0f}".format(r.revenue or 0) }} VNĐ</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="text-center py-4 text-muted">Không có dữ liệu trong tuần này</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="2" class="fw-bold text-end">Tổng cộng</td>
+                            <td class="text-end fw-bold text-danger">{{ "{:,.0f}".format(week_total) }} VNĐ</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
 
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const canvas = document.getElementById("roomChart");
+    if (!canvas) return;
+
+    const labels = {{ chart_labels|tojson }};
+    const data = {{ chart_data|tojson }};
+
+    new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Doanh thu (VNĐ)",
+                data: data,
+                backgroundColor: "#6b3c82",
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+});
+</script>
 
 {% endblock %}
