@@ -1,0 +1,394 @@
+{% extends "layout/base.html" %}
+
+{% block title %}Quản lý tài khoản - Admin{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-people-fill me-2"></i>
+                Quản lý tài khoản
+            </h2>
+            <p class="text-muted mb-0">
+                Quản lý tài khoản Admin, nhân viên và khách hàng.
+            </p>
+        </div>
+
+        <button class="btn btn-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#createUserModal">
+            <i class="bi bi-person-plus-fill me-1"></i>
+            Thêm tài khoản
+        </button>
+    </div>
+
+    <!-- Thống kê -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted">Tổng tài khoản</div>
+                    <h3 class="fw-bold mb-0">{{ total_users }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted">Admin</div>
+                    <h3 class="fw-bold text-danger mb-0">{{ total_admins }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted">Nhân viên</div>
+                    <h3 class="fw-bold text-primary mb-0">{{ total_staff }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted">Khách hàng</div>
+                    <h3 class="fw-bold text-success mb-0">{{ total_customers }}</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bộ lọc -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+
+            <form method="GET" action="{{ url_for('admin_index') }}">
+                <div class="row g-2">
+
+                    <div class="col-md-5">
+                        <input type="text"
+                               name="keyword"
+                               class="form-control"
+                               placeholder="Tìm theo họ tên hoặc username..."
+                               value="{{ keyword }}">
+                    </div>
+
+                    <div class="col-md-3">
+                        <select name="role" class="form-select">
+                            <option value="">Tất cả vai trò</option>
+                            <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
+                            <option value="staff" {% if role_filter == 'staff' %}selected{% endif %}>Nhân viên</option>
+                            <option value="customer" {% if role_filter == 'customer' %}selected{% endif %}>Khách hàng</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <select name="status" class="form-select">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Hoạt động</option>
+                            <option value="locked" {% if status_filter == 'locked' %}selected{% endif %}>Đã khóa</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2 d-grid">
+                        <button class="btn btn-dark" type="submit">
+                            <i class="bi bi-search me-1"></i>
+                            Tìm kiếm
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Danh sách tài khoản -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Họ và tên</th>
+                            <th>Tên đăng nhập</th>
+                            <th>Vai trò</th>
+                            <th>Ngày tạo</th>
+                            <th>Trạng thái</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                    {% for user in users %}
+
+                        <tr>
+                            <td>{{ user.id }}</td>
+
+                            <td class="fw-semibold">
+                                {{ user.full_name }}
+                                {% if user.id == current_user.id %}
+                                    <span class="badge bg-info">Bạn</span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ user.username }}</td>
+
+                            <td>
+                                {% if user.role == 'admin' %}
+                                    <span class="badge bg-danger">ADMIN</span>
+                                {% elif user.role == 'staff' %}
+                                    <span class="badge bg-primary">STAFF</span>
+                                {% else %}
+                                    <span class="badge bg-success">CUSTOMER</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ user.created_at.strftime('%d/%m/%Y') if user.created_at else '-' }}
+                            </td>
+
+                            <td>
+                                {% if user.is_active %}
+                                    <span class="badge bg-success">Hoạt động</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Đã khóa</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-center">
+
+                                <button class="btn btn-sm btn-warning"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editUser{{ user.id }}">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+
+                                {% if user.id != current_user.id %}
+                                <form method="POST"
+                                      action="{{ url_for('admin_user_toggle', user_id=user.id) }}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Bạn có chắc muốn thay đổi trạng thái tài khoản này?')">
+
+                                    {% if user.is_active %}
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                type="submit"
+                                                title="Khóa tài khoản">
+                                            <i class="bi bi-lock-fill"></i>
+                                        </button>
+                                    {% else %}
+                                        <button class="btn btn-sm btn-outline-success"
+                                                type="submit"
+                                                title="Mở khóa tài khoản">
+                                            <i class="bi bi-unlock-fill"></i>
+                                        </button>
+                                    {% endif %}
+
+                                </form>
+                                {% endif %}
+
+                            </td>
+                        </tr>
+
+                        <!-- Modal chỉnh sửa -->
+                        <div class="modal fade"
+                             id="editUser{{ user.id }}"
+                             tabindex="-1">
+
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+
+                                    <form method="POST"
+                                          action="{{ url_for('admin_user_edit', user_id=user.id) }}">
+
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">
+                                                Chỉnh sửa tài khoản #{{ user.id }}
+                                            </h5>
+                                            <button type="button"
+                                                    class="btn-close"
+                                                    data-bs-dismiss="modal"></button>
+                                        </div>
+
+                                        <div class="modal-body">
+
+                                            <div class="mb-3">
+                                                <label class="form-label">Họ và tên</label>
+                                                <input type="text"
+                                                       name="full_name"
+                                                       class="form-control"
+                                                       value="{{ user.full_name }}"
+                                                       required>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label">Tên đăng nhập</label>
+                                                <input type="text"
+                                                       name="username"
+                                                       class="form-control"
+                                                       value="{{ user.username }}"
+                                                       required>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label">Vai trò</label>
+                                                <select name="role"
+                                                        class="form-select"
+                                                        {% if user.id == current_user.id %}disabled{% endif %}>
+
+                                                    <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Admin</option>
+                                                    <option value="staff" {% if user.role == 'staff' %}selected{% endif %}>Nhân viên</option>
+                                                    <option value="customer" {% if user.role == 'customer' %}selected{% endif %}>Khách hàng</option>
+
+                                                </select>
+
+                                                {% if user.id == current_user.id %}
+                                                    <input type="hidden" name="role" value="admin">
+                                                    <small class="text-muted">Không thể tự thay đổi quyền Admin của mình.</small>
+                                                {% endif %}
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label">
+                                                    Mật khẩu mới
+                                                </label>
+                                                <input type="password"
+                                                       name="password"
+                                                       class="form-control"
+                                                       minlength="6"
+                                                       placeholder="Để trống nếu không đổi mật khẩu">
+                                            </div>
+
+                                        </div>
+
+                                        <div class="modal-footer">
+                                            <button type="button"
+                                                    class="btn btn-secondary"
+                                                    data-bs-dismiss="modal">
+                                                Hủy
+                                            </button>
+
+                                            <button type="submit"
+                                                    class="btn btn-primary">
+                                                Lưu thay đổi
+                                            </button>
+                                        </div>
+
+                                    </form>
+
+                                </div>
+                            </div>
+                        </div>
+
+                    {% else %}
+
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                Không tìm thấy tài khoản nào.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- Modal thêm tài khoản -->
+<div class="modal fade" id="createUserModal" tabindex="-1">
+
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form method="POST"
+                  action="{{ url_for('admin_user_create') }}">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-person-plus me-2"></i>
+                        Tạo tài khoản mới
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="mb-3">
+                        <label class="form-label">Họ và tên</label>
+                        <input type="text"
+                               name="full_name"
+                               class="form-control"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Tên đăng nhập</label>
+                        <input type="text"
+                               name="username"
+                               class="form-control"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Mật khẩu</label>
+                        <input type="password"
+                               name="password"
+                               class="form-control"
+                               minlength="6"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Vai trò</label>
+                        <select name="role" class="form-select" required>
+                            <option value="staff">Nhân viên (Staff)</option>
+                            <option value="admin">Quản trị viên (Admin)</option>
+                        </select>
+                    </div>
+
+                    <div class="alert alert-info mb-0">
+                        Tài khoản mới sẽ được kích hoạt ngay sau khi tạo.
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Hủy
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        Tạo tài khoản
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

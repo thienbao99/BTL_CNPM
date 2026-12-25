@@ -1,0 +1,80 @@
+{% extends "layout/base.html" %}
+
+{% block title %}Lịch sử đặt phòng{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <h2 class="fw-bold mb-4">LỊCH SỬ ĐẶT PHÒNG CỦA TÔI</h2>
+
+    {% if bookings %}
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+
+            <thead class="table-dark">
+                <tr>
+                    <th>Mã đặt phòng</th>
+                    <th>Phòng</th>
+                    <th>Số khách</th>
+                    <th>Thời gian bắt đầu</th>
+                    <th>Thời gian kết thúc</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for booking in bookings %}
+                <tr>
+                    <td>#{{ booking.id }}</td>
+
+                    <td>
+                        {{ booking.room.room_name }}
+                    </td>
+
+                    <td>{{ booking.guest_count }}</td>
+
+                    <td>
+                        {{ booking.start_time.strftime('%d/%m/%Y %H:%M') }}
+                    </td>
+
+                    <td>
+                        {{ booking.end_time.strftime('%d/%m/%Y %H:%M') }}
+                    </td>
+
+                    <td>
+                        {% if booking.status == 'booked' %}
+                            <span class="badge bg-primary">Đã đặt lịch</span>
+                        {% elif booking.status == 'checked_in' %}
+                            <span class="badge bg-warning text-dark">Đang sử dụng</span>
+                        {% elif booking.status == 'completed' %}
+                            <span class="badge bg-success">Đã hoàn thành</span>
+                        {% elif booking.status == 'cancelled' %}
+                            <span class="badge bg-danger">Đã hủy</span>
+                        {% else %}
+                            {{ booking.status }}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="alert alert-info">
+        Bạn chưa có lịch đặt phòng nào.
+    </div>
+
+    {% endif %}
+
+    <a href="{{ url_for('room_index') }}" class="btn btn-primary">
+        Đặt phòng ngay
+    </a>
+
+</div>
+
+{% endblock %}
