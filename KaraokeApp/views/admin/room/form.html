@@ -1,0 +1,117 @@
+
+{% extends "layout/base.html" %}
+
+{% block title %}{{ page_title }} - KaraokeApp{% endblock %}
+
+{% block content %}
+<div class="container my-4" style="max-width: 750px;">
+
+    <div class="mb-3">
+        <a href="{{ url_for('admin_room_index') }}"
+           class="text-decoration-none">
+            <i class="bi bi-arrow-left"></i>
+            Quay lại quản lý phòng
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header text-white py-3"
+             style="background-color: #24152f;">
+            <h4 class="fw-bold mb-0">{{ page_title }}</h4>
+        </div>
+
+        <div class="card-body p-4">
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Tên phòng</label>
+                    <input type="text"
+                           name="room_name"
+                           class="form-control"
+                           maxlength="80"
+                           required
+                           value="{{ room.room_name if room else '' }}"
+                           placeholder="Ví dụ: P101">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Loại phòng</label>
+                    <select name="room_type" class="form-select" required>
+                        <option value="">-- Chọn loại phòng --</option>
+                        {% for item in room_types %}
+                            <option value="{{ item }}"
+                                {% if room and room.room_type == item %}selected{% endif %}>
+                                {{ item }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Sức chứa</label>
+                    <input type="number"
+                           name="capacity"
+                           class="form-control"
+                           min="1"
+                           max="15"
+                           required
+                           value="{{ room.capacity if room else 10 }}">
+                    <small class="text-muted">
+                        Sức chứa tối đa là 15 người.
+                    </small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Giá thuê (VNĐ/giờ)
+                    </label>
+                    <input type="number"
+                           name="hourly_price"
+                           class="form-control"
+                           min="0"
+                           step="0.01"
+                           required
+                           value="{{ room.hourly_price if room else '' }}">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Trạng thái</label>
+                    <select name="status" class="form-select" required>
+                        {% for value, label in room_statuses.items() %}
+                            <option value="{{ value }}"
+                                {% if room and room.status == value %}selected{% elif not room and value == 'available' %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>
+                        Lưu thông tin
+                    </button>
+
+                    <a href="{{ url_for('admin_room_index') }}"
+                       class="btn btn-outline-secondary">
+                        Hủy
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

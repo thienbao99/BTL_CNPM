@@ -1,12 +1,121 @@
+
 {% extends "layout/base.html" %}
-{% block title %}Chi tiết phòng{% endblock %}
+
+{% block title %}Chi tiết phòng - KaraokeApp{% endblock %}
+
 {% block content %}
-<div class="container my-4">
-    <h1>{{ room.room_name }}</h1>
-    <p>Loại phòng: {{ room.room_type }}</p>
-    <p>Sức chứa: {{ room.capacity }} người</p>
-    <p>Giá thuê: {{ "{:,.0f}".format(room.hourly_price or 0) }} đ/giờ</p>
-    <p>Trạng thái: {{ room.status }}</p>
-    <a href="{{ url_for('booking_create') }}" class="btn btn-primary">Đặt phòng</a>
+<div class="container my-4" style="max-width: 850px;">
+
+    <div class="mb-3">
+        <a href="{{ url_for('room_index') }}" class="text-decoration-none">
+            <i class="bi bi-arrow-left"></i>
+            Quay lại danh sách phòng
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header text-white py-3"
+             style="background-color: #24152f;">
+            <h4 class="fw-bold mb-0">
+                <i class="bi bi-door-open-fill me-2"></i>
+                CHI TIẾT PHÒNG {{ room.room_name }}
+            </h4>
+        </div>
+
+        <div class="card-body p-4">
+
+            <div class="row mb-3">
+                <div class="col-sm-5 text-muted">Mã phòng</div>
+                <div class="col-sm-7 fw-semibold">#{{ room.id }}</div>
+            </div>
+
+            <hr>
+
+            <div class="row mb-3">
+                <div class="col-sm-5 text-muted">Tên phòng</div>
+                <div class="col-sm-7 fw-semibold">{{ room.room_name }}</div>
+            </div>
+
+            <hr>
+
+            <div class="row mb-3">
+                <div class="col-sm-5 text-muted">Loại phòng</div>
+                <div class="col-sm-7 fw-semibold">{{ room.room_type }}</div>
+            </div>
+
+            <hr>
+
+            <div class="row mb-3">
+                <div class="col-sm-5 text-muted">Sức chứa</div>
+                <div class="col-sm-7 fw-semibold">
+                    {{ room.capacity }} người
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="row mb-3">
+                <div class="col-sm-5 text-muted">Giá thuê</div>
+                <div class="col-sm-7 fw-bold text-danger">
+                    {{ "{:,.0f}".format(room.hourly_price or 0) }} VNĐ/giờ
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="row mb-3">
+                <div class="col-sm-5 text-muted">Trạng thái</div>
+                <div class="col-sm-7">
+                    {% if room.status == 'available' %}
+                        <span class="badge bg-success">Đang hoạt động</span>
+                    {% elif room.status == 'maintenance' %}
+                        <span class="badge bg-warning text-dark">Đang bảo trì</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Ngừng hoạt động</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="row mb-4">
+                <div class="col-sm-5 text-muted">Số lịch đặt đã phát sinh</div>
+                <div class="col-sm-7 fw-semibold">
+                    {{ booking_count }} lượt
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                {% if room.status == 'available' %}
+                    <a href="{{ url_for('booking_create', room_id=room.id) }}"
+                       class="btn btn-primary">
+                        <i class="bi bi-calendar-plus me-1"></i>
+                        Đặt phòng
+                    </a>
+                {% endif %}
+
+                <a href="{{ url_for('room_index') }}"
+                   class="btn btn-outline-secondary">
+                    Quay lại danh sách
+                </a>
+
+            </div>
+
+        </div>
+    </div>
 </div>
 {% endblock %}

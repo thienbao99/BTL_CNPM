@@ -1,125 +1,247 @@
+
 {% extends 'layout/base.html' %}
 
 {% block title %}
-Đăng ký đặt phòng hát - KaraokeApp
+Đặt phòng hát - KaraokeApp
 {% endblock %}
 
 {% block content %}
-<div class="container my-4" style="max-width: 720px;">
-    <!-- Breadcrumb -->
+<div class="container my-4" style="max-width: 850px;">
+
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ url_for('room_index') }}" class="text-decoration-none">Trang chủ</a></li>
-            <li class="breadcrumb-item"><a href="{{ url_for('booking_index') }}" class="text-decoration-none">Đặt phòng</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Tạo lịch đặt</li>
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('room_index') }}">Trang chủ</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('booking_index') }}">Đặt phòng</a>
+            </li>
+            <li class="breadcrumb-item active">Tạo lịch đặt</li>
         </ol>
     </nav>
 
     <div class="card shadow-sm border-0">
-        <div class="card-header text-white py-3" style="background-color: #24152f;">
+        <div class="card-header text-white py-3"
+             style="background-color: #24152f;">
             <h4 class="fw-bold mb-0">
-                <i class="bi bi-calendar-plus-fill me-2"></i>ĐĂNG KÝ ĐẶT PHÒNG HÁT
+                <i class="bi bi-calendar-plus-fill me-2"></i>
+                ĐĂNG KÝ ĐẶT PHÒNG HÁT
             </h4>
         </div>
+
         <div class="card-body p-4">
-            <form method="POST" id="bookingForm">
-                <!-- Khu vực Số điện thoại và Họ tên khách hàng -->
-                <div class="p-3 bg-light rounded border mb-3">
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="alert">
+                            </button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST"
+                  id="bookingForm"
+                  action="{{ url_for('booking_create') }}">
+
+                <!-- THÔNG TIN KHÁCH HÀNG -->
+                <div class="p-3 bg-light rounded border mb-4">
+
                     <h6 class="fw-bold text-primary mb-3">
-                        <i class="bi bi-person-badge-fill me-1"></i> THÔNG TIN KHÁCH HÀNG
+                        <i class="bi bi-person-badge-fill me-1"></i>
+                        THÔNG TIN KHÁCH HÀNG
                     </h6>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">
-                            Số điện thoại khách hàng <span class="text-danger">*</span>
+                        <label for="customer_phone"
+                               class="form-label fw-semibold">
+                            Số điện thoại
                         </label>
+
                         <div class="input-group">
-                            <span class="input-group-text bg-white"><i class="bi bi-telephone-fill text-muted"></i></span>
                             <input type="tel"
                                    id="customer_phone"
                                    name="customer_phone"
                                    value="{{ prefill_phone }}"
                                    class="form-control"
-                                   placeholder="Nhập số điện thoại (ví dụ: 0900000001)..."
+                                   placeholder="Nhập số điện thoại"
                                    pattern="[0-9]{9,12}"
-                                   title="Số điện thoại gồm 9-12 chữ số"
-                                   autocomplete="off"
-                                   required>
-                            <button type="button" class="btn btn-outline-secondary" id="btnCheckPhone" title="Tra cứu">
-                                <i class="bi bi-search"></i> Kiểm tra
+                                   maxlength="12"
+                                   autocomplete="off">
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    id="btnCheckPhone">
+                                <i class="bi bi-search"></i>
+                                Kiểm tra
                             </button>
                         </div>
+
                         <div id="phone-feedback" class="mt-2"></div>
                     </div>
 
                     <div class="mb-2">
-                        <label class="form-label fw-semibold">
-                            Họ tên khách hàng <span class="text-danger">*</span>
+                        <label for="customer_name"
+                               class="form-label fw-semibold">
+                            Họ tên khách hàng
+                            <span class="text-danger">*</span>
                         </label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-white"><i class="bi bi-person-fill text-muted"></i></span>
-                            <input type="text"
-                                   id="customer_name"
-                                   name="customer_name"
-                                   value="{{ prefill_name }}"
-                                   class="form-control"
-                                   placeholder="Nhập họ và tên khách hàng..."
-                                   required>
-                        </div>
+
+                        <input type="text"
+                               id="customer_name"
+                               name="customer_name"
+                               value="{{ prefill_name }}"
+                               class="form-control"
+                               maxlength="120"
+                               placeholder="Nhập họ tên khách hàng"
+                               required>
+
                         <div id="name-feedback" class="form-text"></div>
                     </div>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Chọn phòng hát <span class="text-danger">*</span></label>
-                    <select name="room_id" id="room_id" class="form-select" required>
-                        <option value="">-- Chọn phòng hát phù hợp --</option>
-                        {% for room in rooms %}
-                        <option value="{{ room.id }}" {% if prefill_room_id == room.id %}selected{% endif %}>
-                            {{ room.room_name }} ({{ room.room_type }}) - Sức chứa: {{ room.capacity }} người - {{ "{:,.0f}".format(room.hourly_price or 0) }} đ/giờ
-                        </option>
-                        {% endfor %}
-                    </select>
+                <!-- THỜI GIAN ĐẶT PHÒNG -->
+                <h6 class="fw-bold text-primary mb-3">
+                    <i class="bi bi-clock-fill me-1"></i>
+                    THỜI GIAN SỬ DỤNG
+                </h6>
+
+                <div class="row g-3 mb-3">
+
+                    <div class="col-md-6">
+                        <label for="start_time"
+                               class="form-label fw-semibold">
+                            Thời gian bắt đầu
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <input type="datetime-local"
+                               id="start_time"
+                               name="start_time"
+                               class="form-control"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="end_time"
+                               class="form-label fw-semibold">
+                            Thời gian kết thúc
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <input type="datetime-local"
+                               id="end_time"
+                               name="end_time"
+                               class="form-control"
+                               required>
+                    </div>
+
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Số lượng khách <span class="text-danger">*</span></label>
+                <!-- SỐ LƯỢNG KHÁCH -->
+                <div class="mb-4">
+                    <label for="guest_count"
+                           class="form-label fw-semibold">
+                        Số lượng khách
+                        <span class="text-danger">*</span>
+                    </label>
+
                     <input type="number"
+                           id="guest_count"
                            name="guest_count"
                            class="form-control"
                            min="1"
                            max="15"
                            value="4"
                            required>
-                    <div class="form-text">Số khách từ 1 đến tối đa 15 người và không vượt quá sức chứa phòng.</div>
-                </div>
 
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6 col-12">
-                        <label class="form-label fw-semibold">Thời gian bắt đầu <span class="text-danger">*</span></label>
-                        <input type="datetime-local"
-                               name="start_time"
-                               class="form-control"
-                               required>
-                    </div>
-
-                    <div class="col-md-6 col-12">
-                        <label class="form-label fw-semibold">Thời gian kết thúc <span class="text-danger">*</span></label>
-                        <input type="datetime-local"
-                               name="end_time"
-                               class="form-control"
-                               required>
+                    <div class="form-text">
+                        Tối đa 15 người và không vượt sức chứa của phòng.
                     </div>
                 </div>
 
+                <!-- CHỌN PHÒNG -->
+                <div class="mb-4">
+
+                    <label for="room_id"
+                           class="form-label fw-semibold">
+                        Chọn phòng hát
+                        <span class="text-danger">*</span>
+                    </label>
+
+                    <select name="room_id"
+                            id="room_id"
+                            class="form-select"
+                            required>
+
+                        <option value="">
+                            -- Chọn phòng hát phù hợp --
+                        </option>
+
+                        {% for room in rooms %}
+                            {% set status = (room.status or '')|lower %}
+
+                            {% if status not in [
+                                'maintenance',
+                                'unavailable',
+                                'inactive',
+                                'bảo trì',
+                                'ngừng hoạt động',
+                                'không hoạt động'
+                            ] %}
+                                {% if room.capacity >= 1 %}
+                                    <option value="{{ room.id }}"
+                                        {% if prefill_room_id == room.id %}
+                                            selected
+                                        {% endif %}>
+                                        {{ room.room_name }}
+                                        ({{ room.room_type }})
+                                        - Sức chứa: {{ room.capacity }} người
+                                        - {{ "{:,.0f}".format(room.hourly_price or 0) }} đ/giờ
+                                    </option>
+                                {% endif %}
+                            {% endif %}
+                        {% endfor %}
+
+                    </select>
+
+                    <div id="room-availability-feedback"
+                         class="form-text">
+                        Chọn thời gian và số khách để kiểm tra phòng trống.
+                    </div>
+
+                </div>
+
+                <!-- THÔNG TIN LƯU Ý -->
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle-fill me-1"></i>
+                    Hệ thống sẽ kiểm tra lịch đặt và sức chứa phòng
+                    trước khi lưu phiếu đặt phòng.
+                </div>
+
+                <!-- BUTTON -->
                 <div class="d-flex justify-content-end gap-2">
-                    <a href="{{ url_for('booking_index') }}" class="btn btn-secondary">
-                        <i class="bi bi-arrow-left me-1"></i> Quay lại
+
+                    <a href="{{ url_for('booking_index') }}"
+                       class="btn btn-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>
+                        Quay lại
                     </a>
-                    <button type="submit" class="btn btn-primary fw-semibold">
-                        <i class="bi bi-check-circle me-1"></i> Xác nhận đặt phòng
+
+                    <button type="submit"
+                            id="btnSubmitBooking"
+                            class="btn btn-primary fw-semibold">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Xác nhận đặt phòng
                     </button>
+
                 </div>
+
             </form>
         </div>
     </div>
@@ -127,113 +249,308 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+
     const phoneInput = document.getElementById("customer_phone");
     const nameInput = document.getElementById("customer_name");
     const phoneFeedback = document.getElementById("phone-feedback");
     const nameFeedback = document.getElementById("name-feedback");
-    const btnCheck = document.getElementById("btnCheckPhone");
+    const btnCheckPhone = document.getElementById("btnCheckPhone");
 
-    let timeoutId = null;
+    const roomSelect = document.getElementById("room_id");
+    const guestInput = document.getElementById("guest_count");
+    const startInput = document.getElementById("start_time");
+    const endInput = document.getElementById("end_time");
+    const roomFeedback = document.getElementById(
+        "room-availability-feedback"
+    );
 
-    function checkCustomer(phone) {
-        phone = phone.trim();
-        if (!phone || phone.length < 9) {
+    const bookingForm = document.getElementById("bookingForm");
+
+    let phoneRequest = 0;
+    let roomRequest = 0;
+    let phoneTimer = null;
+
+    // =================================================
+    // 1. TRA CỨU KHÁCH HÀNG
+    // =================================================
+
+    async function checkCustomer() {
+
+        const phone = phoneInput.value.trim();
+        const currentRequest = ++phoneRequest;
+
+        if (!phone) {
             phoneFeedback.innerHTML = "";
-            nameFeedback.innerHTML = "Nhập họ tên cho khách hàng.";
+            nameFeedback.textContent =
+                "Nhập họ tên khách hàng.";
             nameInput.readOnly = false;
-            nameInput.classList.remove("bg-light");
             return;
         }
 
-        phoneFeedback.innerHTML = `
-            <div class="text-muted small">
-                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                Đang kiểm tra số điện thoại...
-            </div>
-        `;
+        if (!/^[0-9]{9,12}$/.test(phone)) {
+            phoneFeedback.innerHTML = "";
+            nameFeedback.textContent =
+                "Số điện thoại phải gồm 9 đến 12 chữ số.";
+            nameInput.readOnly = false;
+            return;
+        }
 
-        fetch(`{{ url_for('booking_lookup_customer') }}?phone=${encodeURIComponent(phone)}`)
-            .then(res => res.json())
-            .then(data => {
-                if (data.found) {
-                    nameInput.value = data.full_name;
-                    nameInput.readOnly = true;
-                    nameInput.classList.add("bg-light");
+        phoneFeedback.innerHTML =
+            '<span class="text-muted small">Đang tra cứu...</span>';
 
-                    let vipBadge = data.is_vip 
-                        ? `<span class="badge bg-warning text-dark ms-2"><i class="bi bi-award-fill"></i> Thẻ VIP (Giảm ${data.discount_percent}%)</span>`
-                        : `<span class="badge bg-secondary-subtle text-secondary ms-2">${data.booking_count} lượt hát</span>`;
+        try {
 
-                    phoneFeedback.innerHTML = `
-                        <div class="alert alert-success py-2 px-3 mb-0 d-flex justify-content-between align-items-center">
-                            <div>
-                                <i class="bi bi-check-circle-fill me-1 text-success"></i>
-                                <strong>Khách hàng thành viên:</strong> ${data.full_name}
-                                ${vipBadge}
-                            </div>
-                            <button type="button" class="btn btn-sm btn-link text-decoration-none p-0" id="btnUnlockName">
-                                <i class="bi bi-unlock"></i> Đổi số khác
-                            </button>
-                        </div>
-                    `;
+            const response = await fetch(
+                "{{ url_for('booking_lookup_customer') }}" +
+                "?phone=" + encodeURIComponent(phone)
+            );
 
-                    nameFeedback.innerHTML = `
-                        <span class="text-success small fw-semibold">
-                            <i class="bi bi-lock-fill me-1"></i>Đã tự động điền và khóa theo hồ sơ thành viên (tránh nhầm lẫn tên người khác).
-                        </span>
-                    `;
+            const data = await response.json();
 
-                    document.getElementById("btnUnlockName")?.addEventListener("click", () => {
-                        phoneInput.value = "";
-                        nameInput.value = "";
-                        nameInput.readOnly = false;
-                        nameInput.classList.remove("bg-light");
-                        phoneFeedback.innerHTML = "";
-                        nameFeedback.innerHTML = "Vui lòng nhập số điện thoại khác.";
-                        phoneInput.focus();
-                    });
+            if (currentRequest !== phoneRequest) return;
 
+            if (data.found) {
+
+                nameInput.value = data.full_name;
+                nameInput.readOnly = true;
+
+                let badge = "";
+
+                if (data.is_vip) {
+                    badge =
+                        `<span class="badge bg-warning text-dark ms-2">
+                            VIP - Giảm ${data.discount_percent}%
+                        </span>`;
                 } else {
-                    nameInput.readOnly = false;
-                    nameInput.classList.remove("bg-light");
-
-                    phoneFeedback.innerHTML = `
-                        <div class="alert alert-info py-2 px-3 mb-0">
-                            <i class="bi bi-person-plus-fill me-1 text-primary"></i>
-                            <strong>Số điện thoại mới:</strong> Vui lòng nhập họ tên khách hàng dưới đây để hệ thống tự động lưu vào danh sách khách hàng mới.
-                        </div>
-                    `;
-
-                    nameFeedback.innerHTML = `
-                        <span class="text-primary small">
-                            <i class="bi bi-info-circle me-1"></i>Khách hàng mới sẽ được tạo hồ sơ tự động khi xác nhận đặt phòng.
-                        </span>
-                    `;
+                    badge =
+                        `<span class="badge bg-secondary ms-2">
+                            ${data.booking_count} lượt hát
+                        </span>`;
                 }
-            })
-            .catch(err => {
-                phoneFeedback.innerHTML = `<span class="text-danger small">Lỗi khi tra cứu số điện thoại.</span>`;
-            });
+
+                phoneFeedback.innerHTML = `
+                    <div class="alert alert-success py-2 mb-0">
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        Khách hàng đã tồn tại:
+                        <strong>${escapeHtml(data.full_name)}</strong>
+                        ${badge}
+                    </div>
+                `;
+
+                nameFeedback.textContent =
+                    "Họ tên được lấy từ hồ sơ khách hàng.";
+
+            } else {
+
+                nameInput.readOnly = false;
+
+                phoneFeedback.innerHTML = `
+                    <div class="alert alert-info py-2 mb-0">
+                        <i class="bi bi-person-plus-fill me-1"></i>
+                        Khách hàng mới. Hệ thống sẽ tạo hồ sơ
+                        khi xác nhận đặt phòng.
+                    </div>
+                `;
+
+                nameFeedback.textContent =
+                    "Vui lòng nhập họ tên khách hàng mới.";
+            }
+
+        } catch (error) {
+
+            if (currentRequest !== phoneRequest) return;
+
+            phoneFeedback.innerHTML =
+                '<span class="text-danger small">' +
+                'Không thể tra cứu khách hàng.' +
+                '</span>';
+        }
     }
+
+    function escapeHtml(value) {
+        const div = document.createElement("div");
+        div.textContent = value || "";
+        return div.innerHTML;
+    }
+
+    btnCheckPhone.addEventListener("click", checkCustomer);
 
     phoneInput.addEventListener("input", function () {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-            checkCustomer(phoneInput.value);
-        }, 350);
+        clearTimeout(phoneTimer);
+        phoneTimer = setTimeout(checkCustomer, 400);
     });
 
-    phoneInput.addEventListener("change", function () {
-        checkCustomer(phoneInput.value);
-    });
+    // =================================================
+    // 2. KIỂM TRA PHÒNG TRỐNG
+    // =================================================
 
-    btnCheck.addEventListener("click", function () {
-        checkCustomer(phoneInput.value);
-    });
+    async function checkAvailableRooms() {
 
-    if (phoneInput.value.trim().length >= 9) {
-        checkCustomer(phoneInput.value);
+        const currentRequest = ++roomRequest;
+
+        const startTime = startInput.value;
+        const endTime = endInput.value;
+        const guestCount = Number(guestInput.value);
+
+        if (!startTime || !endTime || !guestInput.value) {
+            roomFeedback.className = "form-text";
+            roomFeedback.textContent =
+                "Chọn thời gian và số khách để kiểm tra phòng trống.";
+            return;
+        }
+
+        if (!Number.isInteger(guestCount) ||
+            guestCount < 1 || guestCount > 15) {
+
+            roomFeedback.className = "form-text text-danger";
+            roomFeedback.textContent =
+                "Số khách phải từ 1 đến 15 người.";
+            return;
+        }
+
+        if (new Date(endTime) <= new Date(startTime)) {
+            roomFeedback.className = "form-text text-danger";
+            roomFeedback.textContent =
+                "Giờ kết thúc phải sau giờ bắt đầu.";
+            return;
+        }
+
+        roomFeedback.className = "form-text text-primary";
+        roomFeedback.textContent = "Đang kiểm tra phòng trống...";
+
+        try {
+
+            const params = new URLSearchParams({
+                start_time: startTime,
+                end_time: endTime,
+                guest_count: guestCount
+            });
+
+            const response = await fetch(
+                "{{ url_for('booking_available_rooms') }}" +
+                "?" + params.toString()
+            );
+
+            const data = await response.json();
+
+            if (currentRequest !== roomRequest) return;
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "Không thể kiểm tra phòng."
+                );
+            }
+
+            const previousRoomId = roomSelect.value;
+
+            roomSelect.innerHTML = "";
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = "-- Chọn phòng còn trống --";
+            roomSelect.appendChild(placeholder);
+
+            data.rooms.forEach(room => {
+
+                const option = document.createElement("option");
+
+                option.value = room.id;
+
+                option.textContent =
+                    `${room.room_name} (${room.room_type}) - ` +
+                    `Sức chứa: ${room.capacity} người - ` +
+                    `${Number(room.hourly_price).toLocaleString("vi-VN")} đ/giờ`;
+
+                roomSelect.appendChild(option);
+            });
+
+            if (data.rooms.some(
+                room => String(room.id) === previousRoomId
+            )) {
+                roomSelect.value = previousRoomId;
+            }
+
+            if (data.count > 0) {
+
+                roomFeedback.className =
+                    "form-text text-success";
+
+                roomFeedback.textContent =
+                    `Tìm thấy ${data.count} phòng phù hợp.`;
+
+            } else {
+
+                roomFeedback.className =
+                    "form-text text-danger";
+
+                roomFeedback.textContent =
+                    "Không có phòng trống phù hợp trong khung giờ này.";
+            }
+
+        } catch (error) {
+
+            if (currentRequest !== roomRequest) return;
+
+            roomFeedback.className = "form-text text-danger";
+            roomFeedback.textContent = error.message;
+        }
     }
+
+    startInput.addEventListener("change", checkAvailableRooms);
+    endInput.addEventListener("change", checkAvailableRooms);
+    guestInput.addEventListener("change", checkAvailableRooms);
+
+    // =================================================
+    // 3. KIỂM TRA TRƯỚC KHI GỬI FORM
+    // =================================================
+
+    bookingForm.addEventListener("submit", function (event) {
+
+        const phone = phoneInput.value.trim();
+        const guestCount = Number(guestInput.value);
+
+        if (!nameInput.value.trim()) {
+            event.preventDefault();
+            alert("Vui lòng nhập họ tên khách hàng.");
+            nameInput.focus();
+            return;
+        }
+
+        if (phone && !/^[0-9]{9,12}$/.test(phone)) {
+            event.preventDefault();
+            alert("Số điện thoại phải gồm 9 đến 12 chữ số.");
+            phoneInput.focus();
+            return;
+        }
+
+        if (!Number.isInteger(guestCount) ||
+            guestCount < 1 || guestCount > 15) {
+            event.preventDefault();
+            alert("Số khách phải từ 1 đến 15 người.");
+            guestInput.focus();
+            return;
+        }
+
+        if (!startInput.value || !endInput.value ||
+            new Date(endInput.value) <= new Date(startInput.value)) {
+            event.preventDefault();
+            alert("Vui lòng kiểm tra lại thời gian đặt phòng.");
+            return;
+        }
+
+        if (!roomSelect.value) {
+            event.preventDefault();
+            alert("Vui lòng chọn một phòng còn trống.");
+            roomSelect.focus();
+        }
+    });
+
+    // Tự tra cứu nếu form được mở với số điện thoại có sẵn
+    if (phoneInput.value.trim()) {
+        checkCustomer();
+    }
+
 });
 </script>
+
 {% endblock %}

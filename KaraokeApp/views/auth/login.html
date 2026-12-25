@@ -1,6 +1,73 @@
 {% extends "layout/base.html" %}
-{% block title %}Đăng nhập{% endblock %}
+
+{% block title %}Đăng nhập - KaraokeApp{% endblock %}
+
 {% block content %}
-<h1>Đăng nhập hệ thống</h1>
-<p>Giao diện đăng nhập đang ở giai đoạn khung. Nhóm sẽ bổ sung xác thực và phân quyền.</p>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5 col-lg-4">
+
+            <div class="card shadow border-0">
+                <div class="card-body p-4">
+
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold">KARAOKE APP</h2>
+                        <p class="text-muted">
+                            Đăng nhập dành cho nhân viên và quản trị viên
+                        </p>
+                    </div>
+
+                    <form method="POST"
+                          action="{{ url_for('auth_login', next=request.args.get('next', '')) }}">
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Tên đăng nhập
+                            </label>
+
+                            <input
+                                type="text"
+                                name="username"
+                                class="form-control"
+                                placeholder="Nhập tên đăng nhập"
+                                value="{{ request.form.get('username', '') }}"
+                                required
+                                autofocus>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">
+                                Mật khẩu
+                            </label>
+
+                            <input
+                                type="password"
+                                name="password"
+                                class="form-control"
+                                placeholder="Nhập mật khẩu"
+                                required>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            Đăng nhập
+                        </button>
+
+                    </form>
+
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('room_index') }}"
+                           class="text-decoration-none">
+                            Quay lại trang chủ
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 {% endblock %}

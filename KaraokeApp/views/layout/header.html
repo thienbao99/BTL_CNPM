@@ -3,11 +3,13 @@
 
     <div class="container">
 
-        <a class="navbar-brand fw-bold" href="{{ url_for('room_index') }}">
+        <a class="navbar-brand fw-bold"
+           href="{{ url_for('room_index') }}">
             KARAOKE APP
         </a>
 
-        <button class="navbar-toggler" type="button"
+        <button class="navbar-toggler"
+                type="button"
                 data-bs-toggle="collapse"
                 data-bs-target="#navbarMenu">
 
@@ -16,45 +18,112 @@
 
         <div class="collapse navbar-collapse" id="navbarMenu">
 
-            <ul class="navbar-nav ms-auto">
+            <ul class="navbar-nav ms-auto align-items-lg-center">
 
+                <!-- Chức năng công khai -->
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('room_index') }}">
+                    <a class="nav-link"
+                       href="{{ url_for('room_index') }}">
                         Trang chủ
                     </a>
                 </li>
 
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('booking_index') }}">
+                    <a class="nav-link"
+                       href="{{ url_for('booking_create') }}">
                         Đặt phòng
                     </a>
                 </li>
 
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('service_index') }}">
-                        Dịch vụ
-                    </a>
-                </li>
+                {% if current_user.is_authenticated %}
 
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('payment_index') }}">
-                        Thanh toán
-                    </a>
-                </li>
+                    <!-- Nhân viên và Admin -->
+                    <li class="nav-item">
+                        <a class="nav-link"
+                           href="{{ url_for('booking_index') }}">
+                            Quản lý đặt phòng
+                        </a>
+                    </li>
 
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('report_index') }}">
-                        Báo cáo
-                    </a>
-                </li>
+                    <li class="nav-item">
+                        <a class="nav-link"
+                           href="{{ url_for('service_index') }}">
+                            Dịch vụ
+                        </a>
+                    </li>
 
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('customer_index') }}">
-                        Khách hàng
-                    </a>
-                </li>
+                    <li class="nav-item">
+                        <a class="nav-link"
+                           href="{{ url_for('payment_index') }}">
+                            Thanh toán
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link"
+                           href="{{ url_for('report_index') }}">
+                            Báo cáo
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link"
+                           href="{{ url_for('customer_index') }}">
+                            Khách hàng
+                        </a>
+                    </li>
+
+                    <!-- Chỉ Admin -->
+                    {% if current_user.role|lower == 'admin' %}
+
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               href="{{ url_for('admin_room_index') }}">
+                                <i class="bi bi-gear-fill me-1"></i>
+                                Quản lý phòng
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <span class="nav-link text-warning fw-bold">
+                                ADMIN
+                            </span>
+                        </li>
+
+                    {% endif %}
+
+                    <li class="nav-item">
+                        <span class="nav-link">
+                            Xin chào, {{ current_user.full_name }}
+                        </span>
+                    </li>
+
+                    <li class="nav-item">
+                        <form method="POST"
+                              action="{{ url_for('auth_logout') }}"
+                              class="d-inline">
+
+                            <button type="submit"
+                                    class="btn btn-outline-light btn-sm ms-lg-2">
+                                Đăng xuất
+                            </button>
+
+                        </form>
+                    </li>
+
+                {% else %}
+
+                    <li class="nav-item">
+                        <a class="btn btn-outline-light btn-sm ms-lg-2"
+                           href="{{ url_for('auth_login') }}">
+                            Đăng nhập nhân viên
+                        </a>
+                    </li>
+
+                {% endif %}
 
             </ul>
+
         </div>
     </div>
 </nav>
