@@ -1,5 +1,6 @@
 
-from datetime import datetime
+from datetime import datetime, date
+from sqlalchemy import or_
 
 from flask import (
     render_template,
@@ -9,7 +10,7 @@ from flask import (
     flash,
     jsonify
 )
-
+from flask_login import current_user
 from extensions import db
 from models import Booking, Room, Customer
 from controllers.auth_utils import staff_or_admin_required
@@ -67,21 +68,119 @@ def init_booking_routes(app):
         ).first() is not None
 
     # =====================================================
-    # 4. DANH SÁCH ĐẶT PHÒNG
+    # 4. DANH SÁCH ĐẶT PHÒNG - TÌM KIẾM VÀ BỘ LỌC
     # =====================================================
     @app.route("/bookings/")
+    @staff_or_admin_required
     def booking_index():
 
-        bookings = Booking.query.order_by(
-            Booking.start_time.desc()
+        # Lấy dữ liệu bộ lọc từ URL
+        keyword = request.args.get("q", "").strip()
+        status_filter = request.args.get("status", "").strip()
+        room_filter = request.args.get("room_id", "").strip()
+        date_filter = request.args.get("booking_date", "").strip()
+
+        # Truy vấn danh sách đặt phòng
+        query = Booking.query
+
+        # 1. Tìm theo tên khách hàng hoặc số điện thoại
+        if keyword:
+            search_value = f"%{keyword}%"
+
+            query = query.filter(
+                or_(
+                    Booking.customer_name.ilike(search_value),
+                    Booking.customer_phone.ilike(search_value)
+                )
+            )
+
+        # 2. Lọc theo trạng thái
+        allowed_statuses = [
+            "booked",
+            "checked_in",
+            "completed",
+            "cancelled"
+        ]
+
+        if status_filter in allowed_statuses:
+            query = query.filter(
+                Booking.status == status_filter
+            )
+        else:
+            status_filter = ""
+
+        # 3. Lọc theo phòng
+        if room_filter:
+            try:
+                room_id = int(room_filter)
+
+                query = query.filter(
+                    Booking.room_id == room_id
+                )
+
+            except ValueError:
+                room_filter = ""
+
+        # 4. Lọc theo ngày bắt đầu
+        if date_filter:
+            try:
+                selected_date = date.fromisoformat(date_filter)
+
+                query = query.filter(
+                    db.func.date(Booking.start_time) == selected_date
+                )
+
+            except ValueError:
+                date_filter = ""
+
+        # Lấy kết quả
+        bookings = query.all()
+
+        # 5. Sắp xếp theo mức độ ưu tiên
+        status_priority = {
+            "checked_in": 0,
+            "booked": 1,
+            "completed": 2,
+            "cancelled": 3
+        }
+
+        def booking_sort_key(booking):
+
+            priority = status_priority.get(
+                booking.status,
+                4
+            )
+
+            timestamp = booking.start_time.timestamp()
+
+            # Lịch đang sử dụng và đã đặt:
+            # thời gian gần nhất lên trước
+            if booking.status in ["checked_in", "booked"]:
+                return priority, timestamp
+
+            # Lịch hoàn thành và đã hủy:
+            # lịch mới nhất lên trước
+            return priority, -timestamp
+
+        bookings.sort(key=booking_sort_key)
+
+        # Danh sách phòng cho bộ lọc
+        rooms = Room.query.order_by(
+            Room.room_name.asc()
         ).all()
 
         return render_template(
             "booking/index.html",
             bookings=bookings,
-            now=datetime.now()
-        )
+            rooms=rooms,
+            now=datetime.now(),
 
+            # Giữ lại giá trị bộ lọc trên giao diện
+            keyword=keyword,
+            status_filter=status_filter,
+            room_filter=room_filter,
+            date_filter=date_filter
+        )
     # =====================================================
     # 5. NHÂN VIÊN XÁC NHẬN KHÁCH BẮT ĐẦU SỬ DỤNG PHÒNG
     # =====================================================
@@ -491,10 +590,12 @@ def init_booking_routes(app):
                     "success"
                 )
 
-                return redirect(
-                    url_for("booking_index")
-                )
+                # Khách hàng chuyển về lịch sử đặt phòng
+                if current_user.is_authenticated and current_user.role.lower() == "customer":
+                    return redirect(url_for("my_bookings"))
 
+                # Nhân viên/admin chuyển về danh sách quản lý đặt phòng
+                return redirect(url_for("booking_index"))
             except (ValueError, TypeError) as exc:
 
                 db.session.rollback()
