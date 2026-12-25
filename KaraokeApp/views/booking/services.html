@@ -1,0 +1,270 @@
+{% extends "layout/base.html" %}
+
+{% block title %}Gọi dịch vụ{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Gọi món cho phòng</h2>
+            <p class="text-muted mb-0">
+                Mã đặt phòng: #{{ booking.id }}
+            </p>
+        </div>
+
+        <a href="{{ url_for('booking_index') }}"
+           class="btn btn-outline-secondary">
+            Quay lại danh sách đặt phòng
+        </a>
+    </div>
+
+    <!-- THÔNG TIN PHÒNG -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <strong>Thông tin lượt đặt phòng</strong>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row">
+
+                <div class="col-md-4 mb-2">
+                    <strong>Phòng:</strong>
+                    {{ booking.room.room_name }}
+                </div>
+
+                <div class="col-md-4 mb-2">
+                    <strong>Khách hàng:</strong>
+                    {{ booking.customer_name }}
+                </div>
+
+                <div class="col-md-4 mb-2">
+                    <strong>Số điện thoại:</strong>
+                    {{ booking.customer_phone or '---' }}
+                </div>
+
+                <div class="col-md-4 mb-2">
+                    <strong>Số khách:</strong>
+                    {{ booking.guest_count }}
+                </div>
+
+                <div class="col-md-4 mb-2">
+                    <strong>Bắt đầu:</strong>
+                    {{ booking.start_time.strftime('%d/%m/%Y %H:%M') }}
+                </div>
+
+                <div class="col-md-4 mb-2">
+                    <strong>Kết thúc:</strong>
+                    {{ booking.end_time.strftime('%d/%m/%Y %H:%M') }}
+                </div>
+
+            </div>
+
+            <span class="badge bg-success mt-2">
+                Đang sử dụng
+            </span>
+
+        </div>
+    </div>
+
+    <!-- THÔNG BÁO -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ message }}
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- FORM GỌI MÓN -->
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-primary text-white">
+            <strong>Thêm đồ ăn, thức uống vào phòng</strong>
+        </div>
+
+        <div class="card-body">
+
+            {% if services %}
+
+                <form method="POST"
+                      action="{{ url_for('booking_services', booking_id=booking.id) }}">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-7">
+                            <label class="form-label">
+                                Chọn món
+                            </label>
+
+                            <select name="service_id"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+                                    -- Chọn món ăn hoặc đồ uống --
+                                </option>
+
+                                {% for service in services %}
+
+                                    <option value="{{ service.id }}">
+                                        {{ service.category }} -
+                                        {{ service.service_name }} -
+                                        {{ "{:,.0f}".format(service.unit_price|float) }}
+                                        VNĐ
+                                    </option>
+
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">
+                                Số lượng
+                            </label>
+
+                            <input type="number"
+                                   name="quantity"
+                                   class="form-control"
+                                   min="1"
+                                   value="1"
+                                   required>
+                        </div>
+
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit"
+                                    class="btn btn-primary w-100">
+                                Thêm món
+                            </button>
+                        </div>
+
+                    </div>
+
+                </form>
+
+            {% else %}
+
+                <div class="alert alert-warning mb-0">
+                    Hiện không có món nào đang kinh doanh.
+                </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- DANH SÁCH MÓN ĐÃ GỌI -->
+    <div class="card shadow-sm">
+
+        <div class="card-header">
+            <strong>Danh sách món đã gọi</strong>
+        </div>
+
+        <div class="card-body">
+
+            {% if ordered_services %}
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã</th>
+                                <th>Tên món</th>
+                                <th>Loại</th>
+                                <th>Đơn giá</th>
+                                <th>Số lượng</th>
+                                <th>Thành tiền tham khảo</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for item in ordered_services %}
+
+                                <tr>
+
+                                    <td>{{ item.id }}</td>
+
+                                    <td>
+                                        {{ item.service.service_name }}
+                                    </td>
+
+                                    <td>
+                                        {{ item.service.category }}
+                                    </td>
+
+                                    <td>
+                                        {{ "{:,.0f}".format(item.unit_price|float) }}
+                                        VNĐ
+                                    </td>
+
+                                    <td>
+                                        {{ item.quantity }}
+                                    </td>
+
+                                    <td>
+                                        <strong>
+                                            {{ "{:,.0f}".format((item.unit_price * item.quantity)|float) }}
+                                            VNĐ
+                                        </strong>
+                                    </td>
+
+                                    <td>
+
+                                        <form method="POST"
+                                              action="{{ url_for(
+                                                  'booking_service_delete',
+                                                  booking_id=booking.id,
+                                                  item_id=item.id
+                                              ) }}"
+                                              onsubmit="return confirm('Bạn có chắc muốn xóa món này khỏi danh sách gọi?');">
+
+                                            <button type="submit"
+                                                    class="btn btn-danger btn-sm">
+                                                Xóa
+                                            </button>
+
+                                        </form>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p class="text-muted small mb-0">
+                    Thành tiền ở đây chỉ dùng để tham khảo.
+                    Việc tính hóa đơn và thanh toán do chức năng thanh toán xử lý.
+                </p>
+
+            {% else %}
+
+                <div class="alert alert-info mb-0">
+                    Phòng này chưa gọi món nào.
+                </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

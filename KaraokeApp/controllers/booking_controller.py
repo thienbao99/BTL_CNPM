@@ -12,75 +12,215 @@ from flask import (
 
 from extensions import db
 from models import Booking, Room, Customer
+from controllers.auth_utils import staff_or_admin_required
 
 
 def init_booking_routes(app):
 
-    # -----------------------------------------------------
-    # Hàm dùng chung: kiểm tra phòng có được phép đặt không
-    # -----------------------------------------------------
+    # =====================================================
+    # 1. KIỂM TRA PHÒNG CÓ ĐƯỢC PHÉP ĐẶT KHÔNG
+    # =====================================================
     def room_can_be_booked(room):
-        blocked_statuses = {
-            "maintenance",
-            "unavailable",
-            "inactive",
-            "bảo trì",
-            "ngừng hoạt động",
-            "không hoạt động"
-        }
+        return (
+            (room.status or "").strip().lower()
+            == "available"
+        )
 
-        status = (room.status or "").strip().lower()
-        return status not in blocked_statuses
-
-    # -----------------------------------------------------
-    # Hàm dùng chung: kiểm tra dữ liệu thời gian
-    # -----------------------------------------------------
+    # =====================================================
+    # 2. KIỂM TRA VÀ XỬ LÝ THỜI GIAN ĐẶT PHÒNG
+    # =====================================================
     def parse_booking_times(start_value, end_value):
         try:
             start_time = datetime.fromisoformat(start_value)
             end_time = datetime.fromisoformat(end_value)
+
         except (TypeError, ValueError):
-            raise ValueError("Thời gian đặt phòng không hợp lệ.")
+            raise ValueError(
+                "Thời gian đặt phòng không hợp lệ."
+            )
 
         if start_time < datetime.now():
-            raise ValueError("Không thể đặt phòng trong quá khứ.")
+            raise ValueError(
+                "Không thể đặt phòng trong quá khứ."
+            )
 
         if end_time <= start_time:
-            raise ValueError("Giờ kết thúc phải sau giờ bắt đầu.")
+            raise ValueError(
+                "Giờ kết thúc phải sau giờ bắt đầu."
+            )
 
         return start_time, end_time
 
-    # -----------------------------------------------------
-    # Hàm dùng chung: kiểm tra phòng có bị trùng lịch không
-    # -----------------------------------------------------
+    # =====================================================
+    # 3. KIỂM TRA PHÒNG CÓ BỊ TRÙNG LỊCH KHÔNG
+    # =====================================================
     def has_booking_overlap(room_id, start_time, end_time):
         return Booking.query.filter(
             Booking.room_id == room_id,
-            Booking.status != "cancelled",
+
+            # Chỉ các lịch chưa hoàn thành và chưa hủy mới chiếm phòng
+            Booking.status.in_(["booked", "checked_in"]),
+
+            # Kiểm tra hai khoảng thời gian có giao nhau không
             Booking.start_time < end_time,
             Booking.end_time > start_time
         ).first() is not None
 
     # =====================================================
-    # 1. DANH SÁCH ĐẶT PHÒNG
+    # 4. DANH SÁCH ĐẶT PHÒNG
     # =====================================================
     @app.route("/bookings/")
     def booking_index():
+
         bookings = Booking.query.order_by(
             Booking.start_time.desc()
         ).all()
 
         return render_template(
             "booking/index.html",
-            bookings=bookings
+            bookings=bookings,
+            now=datetime.now()
         )
 
     # =====================================================
-    # 2. TRA CỨU KHÁCH HÀNG BẰNG SỐ ĐIỆN THOẠI
+    # 5. NHÂN VIÊN XÁC NHẬN KHÁCH BẮT ĐẦU SỬ DỤNG PHÒNG
+    # =====================================================
+    @app.route(
+        "/bookings/<int:booking_id>/check-in",
+        methods=["POST"]
+    )
+    @staff_or_admin_required
+    def booking_check_in(booking_id):
+
+        booking = db.session.get(
+            Booking,
+            booking_id
+        )
+
+        if booking is None:
+            flash(
+                "Không tìm thấy lịch đặt phòng.",
+                "danger"
+            )
+            return redirect(url_for("booking_index"))
+
+        if booking.status != "booked":
+            flash(
+                "Chỉ lịch đặt phòng đã đặt lịch mới được bắt đầu sử dụng.",
+                "warning"
+            )
+            return redirect(url_for("booking_index"))
+
+        now = datetime.now()
+
+        if now < booking.start_time:
+            flash(
+                "Chưa đến giờ đặt phòng, chưa thể bắt đầu sử dụng.",
+                "warning"
+            )
+            return redirect(url_for("booking_index"))
+
+        if now >= booking.end_time:
+            flash(
+                "Đã quá thời gian đặt phòng, không thể bắt đầu sử dụng.",
+                "warning"
+            )
+            return redirect(url_for("booking_index"))
+
+        booking.status = "checked_in"
+
+        try:
+            db.session.commit()
+
+            flash(
+                f"Phòng {booking.room.room_name} đã chuyển sang trạng thái đang sử dụng.",
+                "success"
+            )
+
+        except Exception:
+            db.session.rollback()
+
+            app.logger.exception(
+                "Lỗi khi bắt đầu sử dụng phòng"
+            )
+
+            flash(
+                "Không thể cập nhật trạng thái phòng.",
+                "danger"
+            )
+
+        return redirect(url_for("booking_index"))
+
+    # =====================================================
+    # 6. HỦY LỊCH ĐẶT PHÒNG TRƯỚC GIỜ SỬ DỤNG
+    # =====================================================
+    @app.route(
+        "/bookings/<int:booking_id>/cancel",
+        methods=["POST"]
+    )
+    @staff_or_admin_required
+    def booking_cancel(booking_id):
+
+        booking = db.session.get(
+            Booking,
+            booking_id
+        )
+
+        if booking is None:
+            flash(
+                "Không tìm thấy lịch đặt phòng.",
+                "danger"
+            )
+            return redirect(url_for("booking_index"))
+
+        if booking.status != "booked":
+            flash(
+                "Chỉ có thể hủy lịch chưa bắt đầu sử dụng.",
+                "warning"
+            )
+            return redirect(url_for("booking_index"))
+
+        if datetime.now() >= booking.start_time:
+            flash(
+                "Đã đến giờ sử dụng, không thể hủy lịch.",
+                "warning"
+            )
+            return redirect(url_for("booking_index"))
+
+        booking.status = "cancelled"
+
+        try:
+            db.session.commit()
+
+            flash(
+                "Hủy lịch đặt phòng thành công.",
+                "success"
+            )
+
+        except Exception:
+            db.session.rollback()
+
+            app.logger.exception(
+                "Lỗi khi hủy lịch đặt phòng"
+            )
+
+            flash(
+                "Không thể hủy lịch đặt phòng.",
+                "danger"
+            )
+
+        return redirect(url_for("booking_index"))
+
+    # =====================================================
+    # 7. TRA CỨU KHÁCH HÀNG BẰNG SỐ ĐIỆN THOẠI
     # =====================================================
     @app.route("/bookings/api/lookup-customer")
     def booking_lookup_customer():
-        phone = request.args.get("phone", "").strip()
+
+        phone = request.args.get(
+            "phone",
+            ""
+        ).strip()
 
         if not phone or len(phone) < 9:
             return jsonify({
@@ -93,7 +233,9 @@ def init_booking_routes(app):
         ).first()
 
         if not customer:
-            return jsonify({"found": False})
+            return jsonify({
+                "found": False
+            })
 
         active_card = customer.active_loyalty_card
 
@@ -105,7 +247,8 @@ def init_booking_routes(app):
             "email": customer.email or "",
             "is_vip": bool(active_card),
             "card_code": (
-                active_card.card_code if active_card else None
+                active_card.card_code
+                if active_card else None
             ),
             "discount_percent": (
                 float(active_card.discount_percent)
@@ -115,15 +258,31 @@ def init_booking_routes(app):
         })
 
     # =====================================================
-    # 3. API KIỂM TRA PHÒNG TRỐNG THEO KHUNG GIỜ
+    # 8. API KIỂM TRA PHÒNG TRỐNG THEO KHUNG GIỜ
     # =====================================================
     @app.route("/bookings/api/available-rooms")
     def booking_available_rooms():
-        start_value = request.args.get("start_time", "")
-        end_value = request.args.get("end_time", "")
-        guest_count = request.args.get("guest_count", type=int)
 
-        if not start_value or not end_value or guest_count is None:
+        start_value = request.args.get(
+            "start_time",
+            ""
+        )
+
+        end_value = request.args.get(
+            "end_time",
+            ""
+        )
+
+        guest_count = request.args.get(
+            "guest_count",
+            type=int
+        )
+
+        if (
+            not start_value
+            or not end_value
+            or guest_count is None
+        ):
             return jsonify({
                 "success": False,
                 "message": "Vui lòng nhập thời gian và số lượng khách."
@@ -136,7 +295,9 @@ def init_booking_routes(app):
             )
 
             if not 1 <= guest_count <= 15:
-                raise ValueError("Số khách phải từ 1 đến 15 người.")
+                raise ValueError(
+                    "Số khách phải từ 1 đến 15 người."
+                )
 
         except ValueError as exc:
             return jsonify({
@@ -144,10 +305,14 @@ def init_booking_routes(app):
                 "message": str(exc)
             }), 400
 
-        rooms = Room.query.order_by(Room.room_name).all()
+        rooms = Room.query.order_by(
+            Room.room_name
+        ).all()
+
         available_rooms = []
 
         for room in rooms:
+
             if not room_can_be_booked(room):
                 continue
 
@@ -166,7 +331,9 @@ def init_booking_routes(app):
                 "room_name": room.room_name,
                 "room_type": room.room_type,
                 "capacity": room.capacity,
-                "hourly_price": float(room.hourly_price or 0)
+                "hourly_price": float(
+                    room.hourly_price or 0
+                )
             })
 
         return jsonify({
@@ -176,15 +343,25 @@ def init_booking_routes(app):
         })
 
     # =====================================================
-    # 4. TẠO PHIẾU ĐẶT PHÒNG
+    # 9. TẠO PHIẾU ĐẶT PHÒNG
     # =====================================================
-    @app.route("/bookings/create", methods=["GET", "POST"])
+    @app.route(
+        "/bookings/create",
+        methods=["GET", "POST"]
+    )
     def booking_create():
-        rooms = Room.query.order_by(Room.room_name).all()
+
+        rooms = Room.query.order_by(
+            Room.room_name
+        ).all()
 
         if request.method == "POST":
+
             try:
-                room_id = int(request.form.get("room_id", ""))
+                room_id = int(
+                    request.form.get("room_id", "")
+                )
+
                 guest_count = int(
                     request.form.get("guest_count", "")
                 )
@@ -195,35 +372,51 @@ def init_booking_routes(app):
                 )
 
                 customer_name = request.form.get(
-                    "customer_name", ""
+                    "customer_name",
+                    ""
                 ).strip()
 
                 customer_phone = request.form.get(
-                    "customer_phone", ""
+                    "customer_phone",
+                    ""
                 ).strip()
 
-                room = db.session.get(Room, room_id)
+                room = db.session.get(
+                    Room,
+                    room_id
+                )
 
                 if room is None:
-                    raise ValueError("Phòng hát không tồn tại.")
+                    raise ValueError(
+                        "Phòng hát không tồn tại."
+                    )
 
                 if not room_can_be_booked(room):
                     raise ValueError(
                         "Phòng hiện không hoạt động hoặc đang bảo trì."
                     )
 
-                if not 1 <= guest_count <= min(room.capacity, 15):
+                if not 1 <= guest_count <= min(
+                    room.capacity,
+                    15
+                ):
                     raise ValueError(
                         "Số khách phải từ 1 đến tối đa 15 người "
                         "và không vượt sức chứa phòng."
                     )
 
-                if customer_phone and not customer_phone.isdigit():
+                if (
+                    customer_phone
+                    and not customer_phone.isdigit()
+                ):
                     raise ValueError(
                         "Số điện thoại chỉ được chứa chữ số."
                     )
 
-                if customer_phone and not 9 <= len(customer_phone) <= 12:
+                if (
+                    customer_phone
+                    and not 9 <= len(customer_phone) <= 12
+                ):
                     raise ValueError(
                         "Số điện thoại phải có từ 9 đến 12 chữ số."
                     )
@@ -233,7 +426,7 @@ def init_booking_routes(app):
                         "Vui lòng nhập thông tin khách hàng."
                     )
 
-                # Kiểm tra lịch trùng lần cuối trước khi lưu
+                # Kiểm tra trùng lịch lần cuối
                 if has_booking_overlap(
                     room_id,
                     start_time,
@@ -248,6 +441,7 @@ def init_booking_routes(app):
                 customer_id = None
 
                 if customer_phone:
+
                     customer = Customer.query.filter_by(
                         phone=customer_phone
                     ).first()
@@ -255,6 +449,7 @@ def init_booking_routes(app):
                     if customer:
                         customer_id = customer.id
                         customer_name = customer.full_name
+
                     else:
                         if not customer_name:
                             raise ValueError(
@@ -272,7 +467,9 @@ def init_booking_routes(app):
                         customer_id = customer.id
 
                 if not customer_name:
-                    raise ValueError("Vui lòng nhập họ tên khách hàng.")
+                    raise ValueError(
+                        "Vui lòng nhập họ tên khách hàng."
+                    )
 
                 booking = Booking(
                     room_id=room_id,
@@ -294,15 +491,26 @@ def init_booking_routes(app):
                     "success"
                 )
 
-                return redirect(url_for("booking_index"))
+                return redirect(
+                    url_for("booking_index")
+                )
 
             except (ValueError, TypeError) as exc:
+
                 db.session.rollback()
-                flash(str(exc), "danger")
+
+                flash(
+                    str(exc),
+                    "danger"
+                )
 
             except Exception:
+
                 db.session.rollback()
-                app.logger.exception("Lỗi khi tạo phiếu đặt phòng")
+
+                app.logger.exception(
+                    "Lỗi khi tạo phiếu đặt phòng"
+                )
 
                 flash(
                     "Có lỗi xảy ra khi lưu đặt phòng. "
@@ -314,8 +522,15 @@ def init_booking_routes(app):
             "booking/create.html",
             rooms=rooms,
             prefill_room_id=request.args.get(
-                "room_id", type=int
+                "room_id",
+                type=int
             ),
-            prefill_phone=request.args.get("phone", ""),
-            prefill_name=request.args.get("name", "")
+            prefill_phone=request.args.get(
+                "phone",
+                ""
+            ),
+            prefill_name=request.args.get(
+                "name",
+                ""
+            )
         )

@@ -1,6 +1,291 @@
 {% extends "layout/base.html" %}
+
 {% block title %}Quản lý dịch vụ{% endblock %}
+
 {% block content %}
-<h1>Quản lý dịch vụ ăn uống</h1>
-<p>Danh sách hiện tại: {{ services|length }} dịch vụ. Chức năng thêm, sửa, xóa sẽ được hoàn thiện ở bước nghiệp vụ.</p>
+<div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Quản lý đồ ăn, thức uống</h2>
+            <p class="text-muted mb-0">
+                Quản lý danh sách món và giá bán.
+            </p>
+        </div>
+
+        <a href="{{ url_for('service_index') }}"
+           class="btn btn-outline-primary">
+            Xem thực đơn
+        </a>
+    </div>
+
+    <!-- THÔNG BÁO -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- FORM THÊM MÓN -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <strong>Thêm món mới</strong>
+        </div>
+
+        <div class="card-body">
+            <form method="POST"
+                  action="{{ url_for('service_create') }}">
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label">Tên món</label>
+                        <input type="text"
+                               name="service_name"
+                               class="form-control"
+                               maxlength="120"
+                               placeholder="Nhập tên món"
+                               required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Loại món</label>
+                        <select name="category"
+                                class="form-select"
+                                required>
+                            <option value="">-- Chọn loại --</option>
+                            <option value="Đồ ăn">Đồ ăn</option>
+                            <option value="Đồ uống">Đồ uống</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Đơn giá (VNĐ)</label>
+                        <input type="number"
+                               name="unit_price"
+                               class="form-control"
+                               min="1"
+                               step="1"
+                               placeholder="Ví dụ: 15000"
+                               required>
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            Thêm món
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DANH SÁCH MÓN -->
+    <div class="card shadow-sm">
+
+        <div class="card-header">
+            <strong>
+                Danh sách món ăn, đồ uống ({{ services|length }})
+            </strong>
+        </div>
+
+        <div class="card-body">
+
+            {% if services %}
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Tên món</th>
+                            <th>Loại món</th>
+                            <th>Đơn giá</th>
+                            <th>Trạng thái</th>
+                            <th style="min-width: 240px;">Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for service in services %}
+
+                        <tr>
+                            <td>{{ service.id }}</td>
+
+                            <td>
+                                <strong>{{ service.service_name }}</strong>
+                            </td>
+
+                            <td>{{ service.category }}</td>
+
+                            <td>
+                                {{ "{:,.0f}".format(service.unit_price|float) }}
+                                VNĐ
+                            </td>
+
+                            <td>
+                                {% if service.is_active %}
+                                    <span class="badge bg-success">
+                                        Đang kinh doanh
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        Ngừng kinh doanh
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <div class="d-flex flex-wrap gap-2">
+
+                                    <!-- SỬA -->
+                                    <button type="button"
+                                            class="btn btn-warning btn-sm"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#edit{{ service.id }}">
+                                        Sửa
+                                    </button>
+
+                                    <!-- BẬT / TẮT -->
+                                    <form method="POST"
+                                          action="{{ url_for('service_toggle', service_id=service.id) }}"
+                                          onsubmit="return confirm('Bạn muốn thay đổi trạng thái món này?');">
+
+                                        {% if service.is_active %}
+                                            <button type="submit"
+                                                    class="btn btn-secondary btn-sm">
+                                                Ngừng bán
+                                            </button>
+                                        {% else %}
+                                            <button type="submit"
+                                                    class="btn btn-success btn-sm">
+                                                Mở bán
+                                            </button>
+                                        {% endif %}
+                                    </form>
+
+                                    <!-- XÓA -->
+                                    <form method="POST"
+                                          action="{{ url_for('service_delete', service_id=service.id) }}"
+                                          onsubmit="return confirm('Bạn chắc chắn muốn xóa món này? Nếu đã từng được gọi, món sẽ được chuyển sang ngừng kinh doanh.');">
+
+                                        <button type="submit"
+                                                class="btn btn-danger btn-sm">
+                                            Xóa
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- FORM CHỈNH SỬA -->
+                        <tr class="collapse" id="edit{{ service.id }}">
+                            <td colspan="6">
+
+                                <div class="card card-body bg-light">
+
+                                    <h6 class="mb-3">
+                                        Chỉnh sửa món:
+                                        {{ service.service_name }}
+                                    </h6>
+
+                                    <form method="POST"
+                                          action="{{ url_for('service_edit', service_id=service.id) }}">
+
+                                        <div class="row g-3">
+
+                                            <div class="col-md-4">
+                                                <label class="form-label">
+                                                    Tên món
+                                                </label>
+
+                                                <input type="text"
+                                                       name="service_name"
+                                                       class="form-control"
+                                                       value="{{ service.service_name }}"
+                                                       maxlength="120"
+                                                       required>
+                                            </div>
+
+                                            <div class="col-md-3">
+                                                <label class="form-label">
+                                                    Loại món
+                                                </label>
+
+                                                <select name="category"
+                                                        class="form-select"
+                                                        required>
+
+                                                    <option value="Đồ ăn"
+                                                        {% if service.category == 'Đồ ăn' %}selected{% endif %}>
+                                                        Đồ ăn
+                                                    </option>
+
+                                                    <option value="Đồ uống"
+                                                        {% if service.category == 'Đồ uống' %}selected{% endif %}>
+                                                        Đồ uống
+                                                    </option>
+
+                                                </select>
+                                            </div>
+
+                                            <div class="col-md-3">
+                                                <label class="form-label">
+                                                    Đơn giá (VNĐ)
+                                                </label>
+
+                                                <input type="number"
+                                                       name="unit_price"
+                                                       class="form-control"
+                                                       min="1"
+                                                       step="1"
+                                                       value="{{ service.unit_price|int }}"
+                                                       required>
+                                            </div>
+
+                                            <div class="col-md-2 d-flex align-items-end">
+                                                <button type="submit"
+                                                        class="btn btn-primary w-100">
+                                                    Lưu
+                                                </button>
+                                            </div>
+
+                                        </div>
+                                    </form>
+
+                                </div>
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+            {% else %}
+
+                <div class="alert alert-info mb-0">
+                    Chưa có món ăn hoặc đồ uống nào.
+                    Hãy thêm món mới ở phía trên.
+                </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
 {% endblock %}

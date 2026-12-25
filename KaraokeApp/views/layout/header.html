@@ -1,3 +1,4 @@
+
 <nav class="navbar navbar-expand-lg navbar-dark"
      style="background-color: #24152f;">
 
@@ -20,7 +21,7 @@
 
             <ul class="navbar-nav ms-auto align-items-lg-center">
 
-                <!-- Chức năng công khai -->
+                <!-- CHỨC NĂNG CÔNG KHAI -->
                 <li class="nav-item">
                     <a class="nav-link"
                        href="{{ url_for('room_index') }}">
@@ -37,7 +38,7 @@
 
                 {% if current_user.is_authenticated %}
 
-                    <!-- Nhân viên và Admin -->
+                    <!-- NHÂN VIÊN VÀ ADMIN -->
                     <li class="nav-item">
                         <a class="nav-link"
                            href="{{ url_for('booking_index') }}">
@@ -48,6 +49,7 @@
                     <li class="nav-item">
                         <a class="nav-link"
                            href="{{ url_for('service_index') }}">
+                            <i class="bi bi-cup-straw me-1"></i>
                             Dịch vụ
                         </a>
                     </li>
@@ -73,7 +75,7 @@
                         </a>
                     </li>
 
-                    <!-- Chỉ Admin -->
+                    <!-- CHỈ ADMIN -->
                     {% if current_user.role|lower == 'admin' %}
 
                         <li class="nav-item">
@@ -81,6 +83,14 @@
                                href="{{ url_for('admin_room_index') }}">
                                 <i class="bi bi-gear-fill me-1"></i>
                                 Quản lý phòng
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               href="{{ url_for('service_manage') }}">
+                                <i class="bi bi-cup-hot me-1"></i>
+                                Quản lý món ăn, đồ uống
                             </a>
                         </li>
 

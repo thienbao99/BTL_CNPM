@@ -1,62 +1,94 @@
+{% extends "layout/base.html" %}
 
-{% extends 'layout/base.html' %}
-
-{% block title %}
-Quản lý dịch vụ
-{% endblock %}
+{% block title %}Thực đơn dịch vụ{% endblock %}
 
 {% block content %}
+<div class="container py-4">
 
-<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Thực đơn đồ ăn, thức uống</h2>
+            <p class="text-muted mb-0">
+                Danh sách các món hiện đang kinh doanh.
+            </p>
+        </div>
 
-    <h2 class="text-center mb-4">
-        DANH SÁCH DỊCH VỤ
-    </h2>
+        {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('service_manage') }}"
+               class="btn btn-primary">
+                Quản lý thực đơn
+            </a>
+        {% endif %}
+    </div>
 
-    <div class="row">
-
-        {% for s in services %}
-
-        <div class="col-md-3 col-12 p-2">
-
-            <div class="card shadow-sm h-100">
-
-                <div class="card-body">
-
-                    <h5 class="card-title">
-                        {{ s.service_name }}
-                    </h5>
-
-                    <p class="card-text">
-                        Danh mục: {{ s.category }}
-                    </p>
-
-                    <p class="text-danger fw-bold">
-                        {{ "{:,.0f}".format(s.unit_price or 0) }} VNĐ
-                    </p>
-
-                    <span class="badge bg-success">
-                        Đang kinh doanh
-                    </span>
-
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                    {{ message }}
                 </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if services %}
+
+        {% set categories = services|map(attribute='category')|unique|list %}
+
+        {% for category in categories %}
+
+            <h4 class="mt-4 mb-3">
+                {{ category }}
+            </h4>
+
+            <div class="row g-3">
+
+                {% for service in services %}
+                    {% if service.category == category %}
+
+                        <div class="col-md-4 col-lg-3">
+
+                            <div class="card h-100 shadow-sm">
+
+                                <div class="card-body">
+
+                                    <h5 class="card-title">
+                                        {{ service.service_name }}
+                                    </h5>
+
+                                    <p class="text-muted mb-2">
+                                        {{ service.category }}
+                                    </p>
+
+                                    <h5 class="text-primary mb-0">
+                                        {{ "{:,.0f}".format(service.unit_price|float) }}
+                                        VNĐ
+                                    </h5>
+
+                                    <span class="badge bg-success mt-3">
+                                        Đang kinh doanh
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+                {% endfor %}
 
             </div>
-
-        </div>
-
-        {% else %}
-
-        <div class="col-12">
-            <div class="alert alert-info">
-                Chưa có dịch vụ nào!
-            </div>
-        </div>
 
         {% endfor %}
 
-    </div>
+    {% else %}
+
+        <div class="alert alert-info">
+            Hiện chưa có món nào đang kinh doanh.
+        </div>
+
+    {% endif %}
 
 </div>
-
 {% endblock %}
