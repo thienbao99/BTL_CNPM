@@ -239,8 +239,7 @@ Danh sách đặt phòng - KaraokeApp
                         <th>Thời gian kết thúc</th>
                         <th class="text-center">Số khách</th>
                         <th class="text-center">Trạng thái</th>
-                        <th class="text-center">Dịch vụ</th>
-                        <th class="text-end">Hóa đơn</th>
+                        <th class="text-end">Hóa đơn &amp; dịch vụ</th>
                         <th class="text-center">Thao tác</th>
                     </tr>
                 </thead>
@@ -330,32 +329,7 @@ Danh sách đặt phòng - KaraokeApp
 
                         </td>
 
-                        <!-- DỊCH VỤ -->
-                        <td class="text-center">
-
-                            {% if b.status == 'checked_in' %}
-
-                                <a href="{{ url_for('booking_services', booking_id=b.id) }}"
-                                   class="btn btn-sm btn-success">
-                                    <i class="bi bi-cup-straw"></i>
-                                    Gọi món
-                                </a>
-
-                            {% elif b.status == 'completed' %}
-
-                                <span class="text-success small">
-                                    Đã kết thúc
-                                </span>
-
-                            {% else %}
-
-                                <span class="text-muted">---</span>
-
-                            {% endif %}
-
-                        </td>
-
-                        <!-- HÓA ĐƠN -->
+                        <!-- HÓA ĐƠN & DỊCH VỤ -->
                         <td class="text-end">
 
                             {% if b.status == 'cancelled' %}
@@ -376,11 +350,21 @@ Danh sách đặt phòng - KaraokeApp
                                         bg-warning text-dark
                                     {% endif %}">
 
-                                    {{ 'Đã thanh toán'
-                                       if b.invoice.status == 'paid'
-                                       else 'Chưa thanh toán' }}
+                                    {% if b.invoice.status == 'paid' %}
+                                        Đã thanh toán
+                                    {% else %}
+                                        Đang điều chỉnh
+                                    {% endif %}
 
                                 </small>
+
+                                <div class="mt-1">
+                                    <a href="{{ url_for('payment_preview', booking_id=b.id) }}"
+                                       class="btn btn-sm btn-outline-primary"
+                                       title="Xem hóa đơn - thêm/xóa dịch vụ tại đây">
+                                        Xem HĐ
+                                    </a>
+                                </div>
 
                             {% else %}
 
@@ -388,6 +372,16 @@ Danh sách đặt phòng - KaraokeApp
                                    class="btn btn-sm btn-outline-primary">
                                     Lập hóa đơn
                                 </a>
+
+                                {% if b.status == 'checked_in' %}
+                                    <div class="mt-1">
+                                        <a href="{{ url_for('payment_preview', booking_id=b.id) }}#dich-vu"
+                                           class="btn btn-sm btn-success"
+                                           title="Gọi món - thêm ngay trên trang hóa đơn">
+                                            <i class="bi bi-cup-straw"></i> Gọi món
+                                        </a>
+                                    </div>
+                                {% endif %}
 
                             {% endif %}
 
@@ -413,7 +407,13 @@ Danh sách đặt phòng - KaraokeApp
 
                                     </form>
 
-                                {% elif now >= b.start_time and now < b.end_time %}
+                                {% elif now < b.start_time %}
+
+                                    <span class="text-muted small">
+                                        Chưa đến giờ
+                                    </span>
+
+                                {% elif now < b.end_time %}
 
                                     <form method="POST"
                                           action="{{ url_for('booking_check_in', booking_id=b.id) }}">
@@ -462,7 +462,7 @@ Danh sách đặt phòng - KaraokeApp
                     {% else %}
 
                     <tr>
-                        <td colspan="11" class="text-center py-5 text-muted">
+                        <td colspan="10" class="text-center py-5 text-muted">
                             <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
                             Không tìm thấy lịch đặt phòng phù hợp.
                         </td>

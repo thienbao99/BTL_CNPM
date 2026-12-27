@@ -1,29 +1,24 @@
+# IDE
+.idea/
+.vscode/
+
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
 *.pyo
 
-# Virtual Environments
+# Virtual environment
 venv/
 .venv/
-env/
-ENV/
 
-# IDE & Editor
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# Environment variables & secrets
+# Environment variables
 .env
-*.env
 
-# SQLite Databases
+# Database
 *.db
 *.sqlite
 *.sqlite3
 
-# Logs
-*.log
+# Cache
+.pytest_cache/
+.mypy_cache/

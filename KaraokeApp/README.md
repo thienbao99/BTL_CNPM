@@ -62,8 +62,8 @@ Muốn dùng MySQL, cài `PyMySQL`, sau đó đặt biến môi trường `DATAB
 2. Số khách phải từ 1 đến 15.
 3. Đơn giá dịch vụ được lưu tại thời điểm gọi món để hóa đơn không bị thay đổi khi bảng giá cập nhật.
 4. Tiền trước VAT = tiền phòng + tiền dịch vụ.
-5. VAT = 10% × tiền trước VAT.
-6. Ưu đãi thành viên 5% áp dụng khi khách có ít nhất 10 lượt hát trong tháng. Nhóm cần thống nhất ưu đãi được tính trước VAT hay sau VAT; scaffold hiện để phần tính toán trong giai đoạn triển khai hóa đơn.
+5. Ưu đãi được trừ TRƯỚC VAT: tiền chịu VAT = tiền trước VAT − tiền giảm giá; VAT = 10% × tiền chịu VAT.
+6. Ưu đãi thành viên 5% áp dụng khi khách có ít nhất 10 lượt hát trong tháng và đang có thẻ thành viên hoạt động. Thứ tự tính: (tiền phòng + tiền dịch vụ) → trừ giảm giá → cộng VAT 10%.
 7. Báo cáo doanh thu cần thống nhất chỉ tính hóa đơn đã thanh toán hay gồm cả hóa đơn chưa thanh toán. Khuyến nghị chỉ tính hóa đơn đã thanh toán.
 
 ## 7. Phân chia nhóm đề xuất

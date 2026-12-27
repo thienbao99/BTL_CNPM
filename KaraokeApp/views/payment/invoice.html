@@ -33,6 +33,7 @@ Hóa đơn thanh toán - KaraokeApp
                         <th class="text-end">VAT</th>
                         <th class="text-end">Tổng tiền</th>
                         <th class="text-center">Trạng thái</th>
+                        <th class="text-center">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -54,14 +55,23 @@ Hóa đơn thanh toán - KaraokeApp
                         <td class="text-center">
                             {% if i.status == 'paid' %}
                                 <span class="badge bg-success">Đã thanh toán</span>
+                            {% elif i.status == 'unpaid' %}
+                                <span class="badge bg-warning text-dark">Đang điều chỉnh</span>
                             {% else %}
-                                <span class="badge bg-warning text-dark">Chưa thanh toán</span>
+                                <span class="badge bg-secondary">Chưa thanh toán</span>
                             {% endif %}
+                        </td>
+                        <td class="text-center text-nowrap">
+                            <a href="{{ url_for('payment_preview', booking_id=i.booking_id) }}"
+                               class="btn btn-sm btn-outline-primary"
+                               title="Xem chi tiết hóa đơn - thêm/xóa dịch vụ tại đây">
+                                <i class="bi bi-eye"></i> Xem
+                            </a>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="8" class="text-center py-5 text-muted">
+                        <td colspan="9" class="text-center py-5 text-muted">
                             <i class="bi bi-receipt-cutoff fs-1 d-block mb-2 text-secondary"></i>
                             Chưa có hóa đơn thanh toán nào!
                         </td>
