@@ -61,9 +61,15 @@
 
             </div>
 
-            <span class="badge bg-success mt-2">
-                Đang sử dụng
-            </span>
+            {% if booking.status == 'checked_in' %}
+                <span class="badge bg-success mt-2">
+                    Đang sử dụng
+                </span>
+            {% else %}
+                <span class="badge bg-primary mt-2">
+                    Đã lập hóa đơn - đang điều chỉnh dịch vụ
+                </span>
+            {% endif %}
 
         </div>
     </div>
@@ -250,10 +256,24 @@
 
                 </div>
 
-                <p class="text-muted small mb-0">
-                    Thành tiền ở đây chỉ dùng để tham khảo.
-                    Việc tính hóa đơn và thanh toán do chức năng thanh toán xử lý.
-                </p>
+                {% if booking.invoice %}
+                    <div class="alert alert-success mb-0">
+                        Hóa đơn <strong>#{{ booking.invoice.id }}</strong>
+                        đang được tính lại theo danh sách món này.
+                        Tổng tiền hiện tại:
+                        <strong>{{ "{:,.0f}".format(booking.invoice.total_amount or 0) }} VNĐ</strong>
+                        &nbsp;
+                        <a href="{{ url_for('payment_preview', booking_id=booking.id) }}"
+                           class="alert-link">
+                            Xem hóa đơn
+                        </a>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">
+                        Thành tiền ở đây chỉ dùng để tham khảo.
+                        Việc tính hóa đơn và thanh toán do chức năng thanh toán xử lý.
+                    </p>
+                {% endif %}
 
             {% else %}
 

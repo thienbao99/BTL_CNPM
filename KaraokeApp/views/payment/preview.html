@@ -98,10 +98,25 @@
                                     </td>
                                 </tr>
 
+                                <tr class="border-top">
+                                    <td class="fw-semibold">
+                                        Tổng trước VAT
+                                        <div class="text-muted fw-normal small">
+                                            Tiền phòng + Tiền dịch vụ
+                                        </div>
+                                    </td>
+                                    <td class="text-end fw-bold">
+                                        {{ "{:,.0f}".format(calculation.before_vat) }} đ
+                                    </td>
+                                </tr>
+
                                 {% if calculation.discount_amount > 0 %}
                                 <tr>
                                     <td class="text-secondary">
                                         Giảm giá (thẻ VIP {{ "{:,.0f}".format(calculation.discount_percent) }}%)
+                                        <div class="text-muted small">
+                                            trừ trước VAT
+                                        </div>
                                     </td>
                                     <td class="text-end fw-semibold text-danger">
                                         -{{ "{:,.0f}".format(calculation.discount_amount) }} đ
@@ -110,14 +125,24 @@
                                 {% endif %}
 
                                 <tr class="border-top">
-                                    <td class="fw-semibold">Tạm tính</td>
-                                    <td class="text-end fw-semibold">
+                                    <td class="fw-semibold">
+                                        Tiền chịu VAT
+                                        <div class="text-muted fw-normal small">
+                                            Tổng trước VAT − Giảm giá
+                                        </div>
+                                    </td>
+                                    <td class="text-end fw-bold">
                                         {{ "{:,.0f}".format(calculation.subtotal) }} đ
                                     </td>
                                 </tr>
 
                                 <tr>
-                                    <td class="text-secondary">VAT (10%)</td>
+                                    <td class="text-secondary">
+                                        VAT 10%
+                                        <div class="text-muted small">
+                                            tính trên Tiền chịu VAT
+                                        </div>
+                                    </td>
                                     <td class="text-end fw-semibold">
                                         {{ "{:,.0f}".format(calculation.vat_amount) }} đ
                                     </td>
@@ -129,6 +154,14 @@
 
                     <hr>
 
+                    <h5 class="fw-bold mb-3">
+                        3. Dịch vụ - đồ ăn, thức uống
+                    </h5>
+
+                    {% include 'payment/_service_order.html' %}
+
+                    <hr>
+
                     <div class="bg-light rounded p-3 mt-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="fw-bold fs-5">Tổng thanh toán</span>
@@ -137,7 +170,10 @@
                             </span>
                         </div>
                         <p class="text-secondary small mb-0 mt-2">
-                            Tổng tiền = (Tiền phòng + Tiền dịch vụ - Giảm giá) + VAT 10%
+                            Tổng tiền = (Tiền phòng + Tiền dịch vụ − Giảm giá) + VAT 10%
+                            {% if calculation.discount_amount > 0 %}
+                                (Ưu đãi trừ trước VAT)
+                            {% endif %}
                         </p>
                     </div>
 
@@ -151,10 +187,38 @@
                             Quay lại
                         </a>
 
-                        {% if booking.invoice %}
-                            <span class="badge bg-success fs-6 py-2 px-3">
-                                Đã thanh toán
-                            </span>
+                        {% if booking.invoice and booking.invoice.status == 'unpaid' %}
+                            <div class="d-flex gap-2 align-items-center">
+                                <span class="badge bg-warning text-dark fs-6 py-2 px-3">
+                                    Đang điều chỉnh
+                                </span>
+
+                                <form method="POST"
+                                      action="{{ url_for('payment_invoice_confirm', invoice_id=booking.invoice.id) }}"
+                                      onsubmit="return confirm('Xác nhận chốt lại hóa đơn #{{ booking.invoice.id }} và thu tiền?');">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-check-circle me-1"></i>
+                                        Xác nhận lại &amp; thu tiền
+                                    </button>
+                                </form>
+                            </div>
+
+                        {% elif booking.invoice %}
+                            <div class="d-flex gap-2 align-items-center">
+                                <span class="badge bg-success fs-6 py-2 px-3">
+                                    Đã thanh toán
+                                </span>
+
+                                <form method="POST"
+                                      action="{{ url_for('payment_invoice_reopen', invoice_id=booking.invoice.id) }}"
+                                      onsubmit="return confirm('Mở hóa đơn #{{ booking.invoice.id }} để điều chỉnh dịch vụ?');">
+                                    <button type="submit" class="btn btn-warning">
+                                        <i class="bi bi-unlock me-1"></i>
+                                        Điều chỉnh hóa đơn
+                                    </button>
+                                </form>
+                            </div>
+
                         {% else %}
                             <form method="POST"
                                   action="{{ url_for('payment_checkout', booking_id=booking.id) }}"

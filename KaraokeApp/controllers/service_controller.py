@@ -15,6 +15,40 @@ from controllers.auth_utils import (
     admin_required,
     staff_or_admin_required
 )
+from controllers.payment_controller import recalculate_invoice
+
+
+def can_order_services(booking):
+    """
+    Cho phép thêm/xóa món cho một lượt đặt.
+
+    Chặn 2 trường hợp:
+    - lượt đặt đã hủy;
+    - hóa đơn ĐÃ THANH TOÁN (phải bấm "Điều chỉnh hóa đơn" mới sửa được).
+    """
+    if booking is None:
+        return False
+
+    if booking.status == "cancelled":
+        return False
+
+    invoice = booking.invoice
+
+    if invoice is not None and invoice.status == "paid":
+        return False
+
+    return True
+
+
+def order_block_reason(booking):
+    """Lý do không được gọi món - dùng cho thông báo flash."""
+    if booking is not None and booking.status == "cancelled":
+        return "Lượt đặt này đã hủy nên không gọi món được."
+
+    return (
+        "Hóa đơn đã được thanh toán nên không được sửa nữa. "
+        'Bấm "Điều chỉnh hóa đơn" ở cuối trang để mở khóa.'
+    )
 
 
 def init_service_routes(app):
@@ -265,12 +299,17 @@ def init_service_routes(app):
         if booking is None:
             abort(404)
 
-        if booking.status != "checked_in":
-            flash(
-                "Chỉ được gọi món khi phòng đang sử dụng.",
-                "warning"
+        # GET: trang gọi món đã gộp vào trang hóa đơn (cửa duy nhất)
+        if request.method == "GET":
+            return redirect(
+                url_for("payment_preview", booking_id=booking.id)
             )
-            return redirect(url_for("booking_index"))
+
+        if not can_order_services(booking):
+            flash(order_block_reason(booking), "warning")
+            return redirect(
+                url_for("payment_preview", booking_id=booking.id)
+            )
 
         if request.method == "POST":
             try:
@@ -309,6 +348,8 @@ def init_service_routes(app):
 
                     db.session.add(order_item)
 
+                invoice_updated = recalculate_invoice(booking)
+
                 db.session.commit()
 
                 flash(
@@ -316,6 +357,12 @@ def init_service_routes(app):
                     f"{service.service_name}.",
                     "success"
                 )
+
+                if invoice_updated:
+                    flash(
+                        "Hóa đơn đã được tính lại theo danh sách món mới.",
+                        "info"
+                    )
 
             except (ValueError, TypeError) as exc:
                 db.session.rollback()
@@ -327,29 +374,8 @@ def init_service_routes(app):
                 flash("Không thể thêm món vào phòng.", "danger")
 
             return redirect(
-                url_for(
-                    "booking_services",
-                    booking_id=booking.id
-                )
+                url_for("payment_preview", booking_id=booking.id)
             )
-
-        services = Service.query.filter_by(
-            is_active=True
-        ).order_by(
-            Service.category,
-            Service.service_name
-        ).all()
-
-        ordered_services = BookingService.query.filter_by(
-            booking_id=booking.id
-        ).all()
-
-        return render_template(
-            "booking/services.html",
-            booking=booking,
-            services=services,
-            ordered_services=ordered_services
-        )
 
     # =====================================================
     # 8. XÓA MÓN ĐÃ GỌI NHẦM
@@ -365,12 +391,11 @@ def init_service_routes(app):
         if booking is None:
             abort(404)
 
-        if booking.status != "checked_in":
-            flash(
-                "Phòng không còn trong trạng thái sử dụng.",
-                "warning"
+        if not can_order_services(booking):
+            flash(order_block_reason(booking), "warning")
+            return redirect(
+                url_for("payment_preview", booking_id=booking.id)
             )
-            return redirect(url_for("booking_index"))
 
         item = db.session.get(BookingService, item_id)
 
@@ -379,9 +404,18 @@ def init_service_routes(app):
 
         try:
             db.session.delete(item)
+
+            invoice_updated = recalculate_invoice(booking)
+
             db.session.commit()
 
             flash("Đã xóa món khỏi danh sách gọi.", "success")
+
+            if invoice_updated:
+                flash(
+                    "Hóa đơn đã được tính lại theo danh sách món mới.",
+                    "info"
+                )
 
         except Exception:
             db.session.rollback()
@@ -389,8 +423,5 @@ def init_service_routes(app):
             flash("Không thể xóa món.", "danger")
 
         return redirect(
-            url_for(
-                "booking_services",
-                booking_id=booking.id
-            )
+            url_for("payment_preview", booking_id=booking.id)
         )
