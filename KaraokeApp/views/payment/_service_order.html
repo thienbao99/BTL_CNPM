@@ -1,0 +1,136 @@
+
+{# PHẦN GỌI DỊCH VỤ TRONG TRANG XEM HÓA ĐƠN #}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white">
+        <strong>Thêm đồ ăn, thức uống vào phòng</strong>
+    </div>
+
+    <div class="card-body">
+        {% if services %}
+            <form method="POST"
+                  action="{{ url_for('booking_services', booking_id=booking.id) }}">
+
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <label class="form-label">Chọn món</label>
+                        <select name="service_id" class="form-select" required>
+                            <option value="">-- Chọn món ăn hoặc đồ uống --</option>
+
+                            {% for service in services %}
+                                <option value="{{ service.id }}">
+                                    {{ service.category }} -
+                                    {{ service.service_name }} -
+                                    {{ "{:,.0f}".format(service.unit_price|float) }} VNĐ
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Số lượng</label>
+                        <input type="number"
+                               name="quantity"
+                               class="form-control"
+                               min="1"
+                               value="1"
+                               required>
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            Thêm món
+                        </button>
+                    </div>
+                </div>
+            </form>
+        {% else %}
+            <div class="alert alert-warning mb-0">
+                Hiện không có món nào đang kinh doanh.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <strong>Danh sách món đã gọi</strong>
+    </div>
+
+    <div class="card-body">
+        {% if ordered_services %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Tên món</th>
+                            <th>Loại</th>
+                            <th>Đơn giá</th>
+                            <th>Số lượng</th>
+                            <th>Thành tiền</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in ordered_services %}
+                            <tr>
+                                <td>{{ item.id }}</td>
+                                <td>{{ item.service.service_name }}</td>
+                                <td>{{ item.service.category }}</td>
+                                <td>
+                                    {{ "{:,.0f}".format(item.unit_price|float) }} VNĐ
+                                </td>
+                                <td>{{ item.quantity }}</td>
+                                <td>
+                                    <strong>
+                                        {{ "{:,.0f}".format((item.unit_price * item.quantity)|float) }} VNĐ
+                                    </strong>
+                                </td>
+                                <td>
+                                    <form method="POST"
+                                          action="{{ url_for(
+                                              'booking_service_delete',
+                                              booking_id=booking.id,
+                                              item_id=item.id
+                                          ) }}"
+                                          onsubmit="return confirm('Bạn có chắc muốn xóa món này?');">
+
+                                        <button type="submit"
+                                                class="btn btn-danger btn-sm">
+                                            Xóa
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-info mb-0">
+                Phòng này chưa gọi món nào.
+            </div>
+        {% endif %}
+
+        {% if booking.invoice %}
+            <div class="alert alert-success mb-0">
+                Hóa đơn <strong>#{{ booking.invoice.id }}</strong>
+                <br>
+                Tổng thanh toán hiện tại:
+                <strong>
+                    {{ "{:,.0f}".format(calculation.total_amount|float) }} VNĐ
+                </strong>
+                <br>
+                <small>
+                    Tổng tiền sẽ được cập nhật khi thêm hoặc xóa món.
+                </small>
+            </div>
+        {% else %}
+            <p class="text-muted small mb-0">
+                Thành tiền dịch vụ sẽ được tính vào hóa đơn khi lập hóa đơn.
+            </p>
+        {% endif %}
+    </div>
+</div>
